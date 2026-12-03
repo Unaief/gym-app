@@ -1,7 +1,13 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_DATA, getState, replaceAll, setState, useData } from '../store';
 import { EXERCISES, EX_BY_ID } from '../data/exercises';
 import { GROUPS } from '../data/extra';
+import { ALTERNATIVES } from '../data/alternatives';
+import { Stopwatch, Countdown, PlateCalc } from './Tools';
+import { CloudPanel, CloudPill } from '../components/Cloud';
+import { isDeloading } from '../logic/deload';
+import { startDeload, stopDeload } from '../actions';
+import { fmtShort } from '../logic/dates';
 import type { Exercise } from '../types';
 import { DEFAULT_DAYS } from '../data/plan';
 import { today } from '../logic/dates';
@@ -9,15 +15,45 @@ import { Icon, Sheet, Thumb } from '../components/ui';
 import { ExerciseInfo } from '../components/ExerciseInfo';
 import type { AppData, PlanItem } from '../types';
 
-export function More({ toast }: { toast: (t: string) => void }) {
+export function More({ toast, initialView, onViewUsed }: { toast: (t: string) => void; initialView?: 'cloud' | null; onViewUsed?: () => void }) {
   const d = useData();
-  const [view, setView] = useState<'menu' | 'routine' | 'catalog'>('menu');
+  const [view, setView] = useState<'menu' | 'routine' | 'catalog' | 'tools' | 'plates' | 'cloud'>(initialView ?? 'menu');
+  useEffect(() => { if (initialView) onViewUsed?.(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [exOpen, setExOpen] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const S = d.settings;
   const set = (patch: Partial<typeof S>) => setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
 
   if (view === 'routine') return <RoutineEditor onBack={() => setView('menu')} />;
+  const Back = () => <button className="btn sm" onClick={() => setView('menu')}><Icon name="back" size={16} /> Volver</button>;
+  if (view === 'tools')
+    return (
+      <div className="screen">
+        <Back />
+        <h1 className="title" style={{ marginTop: 12 }}>Cronómetro</h1>
+        <div className="section-h section">Cronómetro</div>
+        <Stopwatch />
+        <div className="section-h section">Temporizador</div>
+        <Countdown />
+      </div>
+    );
+  if (view === 'plates')
+    return (
+      <div className="screen">
+        <Back />
+        <h1 className="title" style={{ marginTop: 12 }}>Calculadora de discos</h1>
+        <div className="subtitle">Qué discos poner en cada lado de la barra</div>
+        <div className="section"><PlateCalc /></div>
+      </div>
+    );
+  if (view === 'cloud')
+    return (
+      <div className="screen">
+        <Back />
+        <h1 className="title" style={{ marginTop: 12 }}>Copia en la nube</h1>
+        <div className="section"><CloudPanel toast={toast} /></div>
+      </div>
+    );
   if (view === 'catalog')
     return (
       <div className="screen">
@@ -74,6 +110,15 @@ export function More({ toast }: { toast: (t: string) => void }) {
         <button className="card tap row between" onClick={() => setView('catalog')}>
           <span className="row"><Icon name="dumbbell" /> <span><b>Ejercicios</b><div className="small muted">Fotos, técnica y ajustes de cada uno</div></span></span><Icon name="next" />
         </button>
+        <button className="card tap row between" onClick={() => setView('tools')}>
+          <span className="row"><Icon name="timer" /> <span><b>Cronómetro y temporizador</b><div className="small muted">Para cualquier cosa, sin salir de la app</div></span></span><Icon name="next" />
+        </button>
+        <button className="card tap row between" onClick={() => setView('plates')}>
+          <span className="row"><Icon name="swap" /> <span><b>Calculadora de discos</b><div className="small muted">Qué discos poner en la barra</div></span></span><Icon name="next" />
+        </button>
+        <button className="card tap row between" onClick={() => setView('cloud')}>
+          <span className="row"><Icon name="up" /> <span><b>Copia en la nube</b><div className="small"><CloudPill /></div></span></span><Icon name="next" />
+        </button>
       </div>
 
       <div className="section">
@@ -81,6 +126,18 @@ export function More({ toast }: { toast: (t: string) => void }) {
         <div className="card stack">
           <Toggle label="Sonidos (descanso y cronómetro)" on={S.sound} onChange={(v) => set({ sound: v })} />
           <Toggle label="Mantener la pantalla encendida al entrenar" on={S.wakeLock} onChange={(v) => set({ wakeLock: v })} />
+          <div className="row between">
+            <span>Aviso antes de acabar el descanso</span>
+            <div className="seg" style={{ width: 190 }}>
+              {[0, 5, 10, 15, 20].map((n) => <button key={n} className={S.restWarn === n ? 'on' : ''} onClick={() => set({ restWarn: n })}>{n ? `${n}s` : 'No'}</button>)}
+            </div>
+          </div>
+          <div className="row between">
+            <span>Semana de descarga</span>
+            {isDeloading(d)
+              ? <button className="btn sm" onClick={stopDeload}>Terminar (hasta {fmtShort(d.deloadUntil!)})</button>
+              : <button className="btn sm" onClick={() => confirm('¿Empezar una semana de descarga? Durante 7 días: mitad de series y ~10 % menos de peso.') && startDeload()}>Empezar ahora</button>}
+          </div>
           <div className="row between">
             <span>Semanas de reenganche</span>
             <div className="seg" style={{ width: 150 }}>
@@ -91,9 +148,9 @@ export function More({ toast }: { toast: (t: string) => void }) {
       </div>
 
       <div className="section">
-        <div className="section-h">Copia de seguridad</div>
+        <div className="section-h">Copia manual (archivo)</div>
         <div className="card stack">
-          <p className="small muted">Tus datos se guardan solo en este móvil. Haz una copia cada pocas semanas y guárdala en Archivos o iCloud.</p>
+          <p className="small muted">Además de la copia en la nube, puedes guardar un archivo en Archivos o iCloud.</p>
           <button className="btn full" onClick={exportJSON}><Icon name="down" size={18} /> Exportar copia (.json)</button>
           <button className="btn full" onClick={() => fileRef.current?.click()}><Icon name="up" size={18} /> Restaurar copia</button>
           <button className="btn full" onClick={exportCSV}>Exportar series a Excel (.csv)</button>
@@ -235,8 +292,8 @@ function RoutineEditor({ onBack }: { onBack: () => void }) {
       </div>
 
       <Sheet open={pickFor !== null} onClose={() => setPickFor(null)}>
-        <h2 style={{ fontSize: 20, marginBottom: 12 }}>Elige ejercicio</h2>
-        <ExerciseList compact onPick={(ex) => {
+        <h2 style={{ fontSize: 20, marginBottom: 4 }}>{typeof pickFor === 'number' ? `Cambiar ${EX_BY_ID[day.items[pickFor]?.exId]?.name ?? ''}` : 'Añadir ejercicio'}</h2>
+        <ExerciseList compact recommended={typeof pickFor === 'number' ? ALTERNATIVES[day.items[pickFor]?.exId] : undefined} onPick={(ex) => {
           if (pickFor === 'new') updItems((its) => [...its, { exId: ex.id, sets: 2, min: ex.mode === 'time' ? 30 : ex.mode === 'power' ? 5 : 8, max: ex.mode === 'time' ? 45 : ex.mode === 'power' ? 5 : 12, rest: 90 }]);
           else if (typeof pickFor === 'number') updItem(pickFor, { exId: ex.id });
           setPickFor(null);
@@ -255,9 +312,28 @@ function Mini({ label, v, onChange }: { label: string; v: number; onChange: (v: 
   );
 }
 
-function ExerciseList({ onPick, compact = false }: { onPick: (ex: Exercise) => void; compact?: boolean }) {
+function ExerciseList({ onPick, compact = false, recommended }: { onPick: (ex: Exercise) => void; compact?: boolean; recommended?: { id: string; why: string }[] }) {
   const [q, setQ] = useState('');
   const [g, setG] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
+  if (recommended && !all) {
+    return (
+      <div>
+        <p className="small muted" style={{ marginBottom: 12 }}>Alternativas que trabajan lo mismo y son igual de buenas:</p>
+        <div className="stack" style={{ gap: 8 }}>
+          {recommended.filter((r) => EX_BY_ID[r.id]).map((r) => {
+            const ex = EX_BY_ID[r.id];
+            return (
+              <button key={r.id} className="card tap" style={{ textAlign: 'left', padding: 12 }} onClick={() => onPick(ex)}>
+                <div className="ex-row"><Thumb ex={ex} /><div className="grow"><div className="ex-name">{ex.name}</div><div className="small" style={{ color: 'var(--accent)' }}>{r.why}</div></div></div>
+              </button>
+            );
+          })}
+        </div>
+        <button className="btn ghost full muted" style={{ marginTop: 10 }} onClick={() => setAll(true)}>Ver todos los ejercicios</button>
+      </div>
+    );
+  }
   const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const list = EXERCISES.filter((ex) => (!g || ex.group === g) && (!q || norm(ex.name + ' ' + ex.muscles.join(' ') + ' ' + ex.equipment).includes(norm(q))));
   return (

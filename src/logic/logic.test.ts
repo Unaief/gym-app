@@ -115,3 +115,69 @@ describe('datos', () => {
     for (const d of DEFAULT_DAYS) for (const it of d.items) expect(EX_BY_ID[it.exId], it.exId).toBeTruthy();
   });
 });
+
+import { platesFor, fmtPlates } from './plates';
+import { recordsIn } from './records';
+import { stalledExercises } from './deload';
+
+describe('discos', () => {
+  const P = [25, 20, 15, 10, 5, 2.5, 1.25];
+  it('62,5 kg con barra de 20 → 20 + 1,25 por lado', () => {
+    const r = platesFor(62.5, 20, P);
+    expect(r.perSide).toEqual([20, 1.25]);
+    expect(r.exact).toBe(true);
+  });
+  it('100 kg → 25 + 15', () => expect(fmtPlates(platesFor(100, 20, P))).toBe('25 + 15'));
+  it('solo barra', () => expect(fmtPlates(platesFor(20, 20, P))).toBe('Solo la barra'));
+  it('no exacto', () => expect(platesFor(61, 20, P).exact).toBe(false));
+  it('repetidos', () => expect(fmtPlates(platesFor(120, 20, P))).toBe('2×25'));
+});
+
+describe('récords', () => {
+  const prev = [sess('2026-11-28', 'back-squat', [set(60, 8), set(60, 7)])];
+  it('más peso', () => {
+    const r = recordsIn(sess('2026-12-01', 'back-squat', [set(62.5, 6)]), prev, (id) => EX_BY_ID[id], () => false);
+    expect(r[0].text).toContain('62,5 kg');
+  });
+  it('más reps con el mismo peso', () => {
+    const r = recordsIn(sess('2026-12-01', 'back-squat', [set(60, 9)]), prev, (id) => EX_BY_ID[id], () => false);
+    expect(r[0].text).toContain('9 reps con 60 kg');
+  });
+  it('sin récord', () => {
+    expect(recordsIn(sess('2026-12-01', 'back-squat', [set(55, 8)]), prev, (id) => EX_BY_ID[id], () => false)).toHaveLength(0);
+  });
+  it('la primera vez no es récord', () => {
+    expect(recordsIn(sess('2026-12-01', 'bench', [set(50, 8)]), prev, (id) => EX_BY_ID[id], () => false)).toHaveLength(0);
+  });
+});
+
+describe('estancamiento', () => {
+  it('3 sesiones en 2+ semanas sin mejorar → estancado', () => {
+    const s = [
+      sess('2026-11-01', 'back-squat', [set(80, 6)]),
+      sess('2026-11-08', 'back-squat', [set(80, 5)]),
+      sess('2026-11-15', 'back-squat', [set(80, 6)]),
+      sess('2026-11-22', 'back-squat', [set(80, 5)]),
+    ];
+    expect(stalledExercises(s, ['back-squat'])).toEqual(['back-squat']);
+  });
+  it('si mejora no está estancado', () => {
+    const s = [
+      sess('2026-11-01', 'back-squat', [set(80, 6)]),
+      sess('2026-11-08', 'back-squat', [set(80, 7)]),
+      sess('2026-11-15', 'back-squat', [set(82.5, 6)]),
+      sess('2026-11-22', 'back-squat', [set(82.5, 7)]),
+    ];
+    expect(stalledExercises(s, ['back-squat'])).toEqual([]);
+  });
+});
+
+describe('alternativas', () => {
+  it('todas las alternativas existen y cubren la rutina', async () => {
+    const { ALTERNATIVES } = await import('../data/alternatives');
+    for (const d of DEFAULT_DAYS) for (const it of d.items) {
+      expect(ALTERNATIVES[it.exId]?.length, it.exId).toBeGreaterThan(0);
+      for (const a of ALTERNATIVES[it.exId]) expect(EX_BY_ID[a.id], a.id).toBeTruthy();
+    }
+  });
+});

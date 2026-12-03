@@ -19,6 +19,9 @@ export const DEFAULT_DATA: AppData = {
     rampWeeks: 0,
     sound: true,
     wakeLock: true,
+    barKg: 20,
+    plates: [25, 20, 15, 10, 5, 2.5, 1.25],
+    restWarn: 10,
   },
 };
 
@@ -46,8 +49,10 @@ export function getState() {
   return state;
 }
 
-export function setState(fn: (d: AppData) => AppData) {
-  state = fn(state);
+export function setState(fn: (d: AppData) => AppData, opts: { keepSavedAt?: boolean } = {}) {
+  const next = fn(state);
+  if (next === state) return;
+  state = opts.keepSavedAt ? next : { ...next, savedAt: Date.now() };
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch {
@@ -56,8 +61,13 @@ export function setState(fn: (d: AppData) => AppData) {
   listeners.forEach((l) => l());
 }
 
-export function replaceAll(d: AppData) {
-  setState(() => ({ ...structuredClone(DEFAULT_DATA), ...d, settings: { ...DEFAULT_DATA.settings, ...d.settings } }));
+export function replaceAll(d: AppData, opts: { keepSavedAt?: boolean } = {}) {
+  setState(() => ({ ...structuredClone(DEFAULT_DATA), ...d, settings: { ...DEFAULT_DATA.settings, ...d.settings } }), opts);
+}
+
+export function subscribe(cb: () => void) {
+  listeners.add(cb);
+  return () => listeners.delete(cb);
 }
 
 export function useData(): AppData {

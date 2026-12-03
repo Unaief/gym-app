@@ -1,6 +1,7 @@
 import { getState, setState, uid } from './store';
 import { EX_BY_ID } from './data/exercises';
-import { historyFor, suggest, type Suggestion } from './logic/progression';
+import { historyFor, roundTo, suggest, fmtKg, type Suggestion } from './logic/progression';
+import { deloadEnd, isDeloading } from './logic/deload';
 import { addDays, today } from './logic/dates';
 import type { AppData, PlanItem, Session, SetLog } from './types';
 
@@ -20,8 +21,32 @@ export function isRamp(d: AppData, date = today()): boolean {
 
 export function suggestionFor(d: AppData, item: PlanItem, excludeSessionId?: string): Suggestion {
   const ex = EX_BY_ID[item.exId];
-  const sessions = d.sessions.filter((s) => s.id !== excludeSessionId);
-  return suggest(ex, item, historyFor(sessions, item.exId), d.exSettings[item.exId], isRamp(d));
+  // las sesiones de descarga no cuentan para la progresión
+  const sessions = d.sessions.filter((s) => s.id !== excludeSessionId && !s.deload);
+  const hist = historyFor(sessions, item.exId);
+  const cfg = d.exSettings[item.exId] ?? {};
+  const base = suggest(ex, item, hist, cfg, isRamp(d));
+  if (!isDeloading(d)) return base;
+  const sets = Math.max(1, Math.ceil(item.sets / 2));
+  if (ex.mode !== 'reps' || !hist.length) {
+    return { ...base, kind: 'keep', sets, title: `Descarga · ${sets} serie${sets > 1 ? 's' : ''}`, detail: 'Semana de descarga: la mitad de series y sin apretar. El objetivo es recuperar.' };
+  }
+  const last = hist[0].sets[0].weight ?? 0;
+  const inc = cfg.increment ?? ex.increment;
+  const w = cfg.assisted ? roundTo(last * 1.1, inc || 1) : roundTo(last * 0.9, inc || 1);
+  return {
+    ...base, kind: 'keep', sets, weight: w, target: item.min,
+    title: `Descarga · ${sets} × ${item.min} con ${fmtKg(w)}`,
+    detail: 'Semana de descarga: ~10 % menos de peso, la mitad de series y dejando 3-4 reps en reserva. La semana que viene vuelves más fuerte.',
+  };
+}
+
+export function startDeload() {
+  setState((d) => ({ ...d, deloadUntil: deloadEnd(), lastDeload: today() }));
+}
+
+export function stopDeload() {
+  setState((d) => ({ ...d, deloadUntil: undefined }));
 }
 
 export function startSession(dayId: string) {
@@ -29,6 +54,7 @@ export function startSession(dayId: string) {
     const day = d.days.find((x) => x.id === dayId) ?? d.days[0];
     const session: Session = {
       id: uid(),
+      deload: isDeloading(d) || undefined,
       dayId: day.id,
       date: today(),
       startedAt: Date.now(),

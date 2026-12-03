@@ -19,7 +19,7 @@ const BASE: Exercise[] = [
     video: 'salto al cajón técnica box jump',
   },
   {
-    id: 'back-squat', name: 'Sentadilla con barra', img: 'Barbell_Squat', mode: 'reps', increment: 2.5,
+    id: 'back-squat', barbell: true, name: 'Sentadilla con barra', img: 'Barbell_Squat', mode: 'reps', increment: 2.5,
     equipment: 'Barra en rack (jaula de sentadillas)', muscles: ['Cuádriceps', 'Glúteos', 'Aductores', 'Core'],
     why: 'El ejercicio base de fuerza de piernas.',
     steps: [
@@ -33,7 +33,7 @@ const BASE: Exercise[] = [
     video: 'sentadilla con barra técnica correcta',
   },
   {
-    id: 'rdl', name: 'Peso muerto rumano', img: 'Romanian_Deadlift', mode: 'reps', increment: 2.5,
+    id: 'rdl', barbell: true, name: 'Peso muerto rumano', img: 'Romanian_Deadlift', mode: 'reps', increment: 2.5,
     equipment: 'Barra con discos (o mancuernas)', muscles: ['Isquiotibiales', 'Glúteos', 'Lumbares'],
     why: 'Parte trasera de la pierna: potencia en el monte y prevención de lesiones.',
     steps: [
@@ -129,7 +129,7 @@ const BASE: Exercise[] = [
     video: 'lanzamiento lateral balón medicinal pared rotacional',
   },
   {
-    id: 'bench', name: 'Press de banca', img: 'Barbell_Bench_Press_-_Medium_Grip', mode: 'reps', increment: 2.5,
+    id: 'bench', barbell: true, name: 'Press de banca', img: 'Barbell_Bench_Press_-_Medium_Grip', mode: 'reps', increment: 2.5,
     equipment: 'Banco plano + barra', muscles: ['Pectoral', 'Tríceps', 'Hombro anterior'],
     why: 'Fuerza de empuje del tren superior.',
     steps: [

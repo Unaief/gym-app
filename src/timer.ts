@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { beep } from './sound';
+import { getState } from './store';
 
 export interface Rest {
   endsAt: number;
@@ -27,6 +28,7 @@ const emit = () => {
 export function startRest(seconds: number, label: string) {
   rest = { endsAt: Date.now() + seconds * 1000, total: seconds, label };
   warned = false;
+  lastTick = -1;
   emit();
 }
 export function addRest(seconds: number) {
@@ -49,8 +51,9 @@ export function useRest() {
 }
 
 let warned = false;
+let lastTick = -1;
 
-/** Reloj global: avisa 10 s antes y al terminar el descanso */
+/** Reloj global: avisa X s antes (ajustable), pita los 3 últimos segundos y al terminar */
 export function useRestTicker() {
   const r = useRest();
   const [, force] = useState(0);
@@ -58,9 +61,15 @@ export function useRestTicker() {
     if (!r) return;
     const id = setInterval(() => {
       const left = (r.endsAt - Date.now()) / 1000;
-      if (left <= 10 && left > 9 && !warned) {
+      const warn = getState().settings.restWarn;
+      if (warn > 3 && left <= warn && left > warn - 1.5 && !warned) {
         warned = true;
-        beep(660, 120, 1);
+        beep(660, 140, 2);
+      }
+      const sec = Math.ceil(left);
+      if (sec >= 1 && sec <= 3 && sec !== lastTick) {
+        lastTick = sec;
+        beep(760, 90, 1);
       }
       if (left <= 0) {
         beep(990, 220, 3);

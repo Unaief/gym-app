@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { setState, uid, useData } from '../store';
 import { EX_BY_ID } from '../data/exercises';
-import { isRamp, nextDayId, startSession, suggestionFor } from '../actions';
+import { isRamp, nextDayId, startDeload, startSession, suggestionFor } from '../actions';
+import { deloadAdvice, isDeloading } from '../logic/deload';
+import { CloudPill } from '../components/Cloud';
+import { useCloud } from '../cloud';
 import { addDays, daysBetween, fmtDuration, fmtLong, relDay, today, weekStart } from '../logic/dates';
 import { Icon, Sheet, Thumb } from '../components/ui';
 import { unlockAudio } from '../sound';
@@ -21,8 +24,12 @@ const ACTS = [
   { type: 'Otro', emoji: '✨', minutes: 60, intensity: 1 as const },
 ];
 
-export function Today({ onOpenWorkout }: { onOpenWorkout: () => void }) {
+export function Today({ onOpenWorkout, onOpenCloud }: { onOpenWorkout: () => void; onOpenCloud: () => void }) {
   const d = useData();
+  const cloud = useCloud();
+  const deloading = isDeloading(d);
+  const advice = deloadAdvice(d);
+  const showDeload = advice.recommend && (!d.deloadSnooze || d.deloadSnooze < today());
   const t = today();
   const [pick, setPick] = useState<string | null>(null);
   const [actOpen, setActOpen] = useState(false);
@@ -49,7 +56,37 @@ export function Today({ onOpenWorkout }: { onOpenWorkout: () => void }) {
   return (
     <div className="screen">
       <h1 className="title">Hoy</h1>
-      <div className="subtitle cap">{fmtLong(t)}</div>
+      <div className="row between">
+        <div className="subtitle cap">{fmtLong(t)}</div>
+        <button onClick={onOpenCloud}><CloudPill /></button>
+      </div>
+
+      {cloud.status === 'off' && d.sessions.length > 0 && (
+        <button className="card section tap" style={{ textAlign: 'left', width: '100%', borderColor: 'rgba(255,181,71,.4)' }} onClick={onOpenCloud}>
+          <div className="bold">☁️ Activa la copia en la nube</div>
+          <div className="small muted">Para no perder tus entrenamientos si cambias de móvil. Se hace una vez y en 2 minutos.</div>
+        </button>
+      )}
+
+      {deloading && (
+        <div className="card section" style={{ borderColor: 'rgba(111,182,255,.35)' }}>
+          <div className="row"><span className="pill info">Descarga</span><span className="bold">Hasta el {fmtLong(d.deloadUntil!)}</span></div>
+          <p className="small muted" style={{ marginTop: 6 }}>Mitad de series, ~10 % menos de peso y sin apretar. Estas sesiones no cuentan para subir pesos.</p>
+        </div>
+      )}
+
+      {showDeload && (
+        <div className="card section" style={{ borderColor: 'rgba(255,181,71,.45)' }}>
+          <div className="bold">🔋 Te vendría bien una semana de descarga</div>
+          <p className="small muted" style={{ marginTop: 4 }}>
+            Llevas 2 semanas sin mejorar en: {advice.stalled.map((id) => EX_BY_ID[id]?.name).join(', ')}. Una semana suave (mitad de series, ~10 % menos de peso) suele desbloquearlo. Revisa también sueño y comida.
+          </p>
+          <div className="row" style={{ marginTop: 10 }}>
+            <button className="btn primary grow" onClick={startDeload}>Empezar descarga</button>
+            <button className="btn grow" onClick={() => setState((s) => ({ ...s, deloadSnooze: addDays(today(), 7) }))}>Ahora no</button>
+          </div>
+        </div>
+      )}
 
       {d.active && (
         <button className="card hero tap section" style={{ width: '100%', textAlign: 'left' }} onClick={onOpenWorkout}>

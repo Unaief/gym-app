@@ -17,9 +17,15 @@ App de entrenamiento de fuerza para el móvil (PWA): rutina de 4 días tren supe
 - **Progreso:** gráficas de peso y fuerza estimada (1RM) por ejercicio e historial.
 - **Cuerpo:** peso diario con media de 7 días y consejo según tu objetivo; proteína del día con batidos y comidas; calculadora de proteína.
 - **Actividades:** pádel, monte… y aviso si llegas cansado a un día de pierna.
-- **Copias de seguridad:** exportar/restaurar (.json) y exportar series a Excel (.csv).
+- **Récords personales** y resumen al terminar cada entrenamiento.
+- **Calculadora de discos** (también dentro de cada ejercicio con barra).
+- **Descarga automática:** si te estancas varias semanas, propone una semana suave.
+- **Cambiar ejercicio** con alternativas recomendadas que trabajan lo mismo.
+- **Cronómetro y temporizador** sueltos en *Más*, y aviso configurable antes de acabar el descanso.
+- **Copia automática en la nube** (gist secreto de GitHub): se sube en cada cambio y se baja al abrir.
+- **Copias manuales:** exportar/restaurar (.json) y exportar series a Excel (.csv).
 
-Los datos se guardan solo en el móvil (localStorage). Haz una copia de vez en cuando.
+Los datos se guardan en el móvil (localStorage) y, si activas la copia en la nube (*Más → Copia en la nube*), también en un gist secreto de tu GitHub.
 
 ## Desarrollo
 ```bash

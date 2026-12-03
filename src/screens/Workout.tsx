@@ -8,9 +8,36 @@ import { ExPhotos, Icon, NumInput, Sheet, Thumb } from '../components/ui';
 import { ExerciseInfo, MachineNote } from '../components/ExerciseInfo';
 import { startRest, stopRest, useNow } from '../timer';
 import { beep, keepAwake, unlockAudio } from '../sound';
-import type { Exercise } from '../types';
+import type { Exercise, Session } from '../types';
+import { platesFor, fmtPlates } from '../logic/plates';
+import { bestEver, recordsIn } from '../logic/records';
+import { getState } from '../store';
 
-export function Workout({ onClose }: { onClose: () => void }) {
+export interface Summary {
+  dayName: string;
+  minutes: number;
+  sets: number;
+  volume: number;
+  records: string[];
+  deload?: boolean;
+}
+
+function buildSummary(s: Session): Summary {
+  const d = getState();
+  const recs = recordsIn(s, d.sessions, (id) => EX_BY_ID[id], (id) => !!d.exSettings[id]?.assisted);
+  let sets = 0, volume = 0;
+  for (const e of s.entries) for (const x of e.sets) if (x.done) {
+    sets++;
+    if (EX_BY_ID[e.exId]?.mode === 'reps') volume += (x.weight ?? 0) * (x.reps ?? 0) * (EX_BY_ID[e.exId]?.perSide ? 2 : 1);
+  }
+  return {
+    dayName: d.days.find((x) => x.id === s.dayId)?.name ?? s.dayId,
+    minutes: Math.round((Date.now() - s.startedAt) / 60000),
+    sets, volume: Math.round(volume), records: recs.map((r) => r.text), deload: s.deload,
+  };
+}
+
+export function Workout({ onClose }: { onClose: (summary?: Summary) => void }) {
   const d = useData();
   const s = d.active;
   const [idx, setIdx] = useState<number | null>(null);
@@ -76,7 +103,7 @@ export function Workout({ onClose }: { onClose: () => void }) {
         )}
       </div>
 
-      <FinishSheet open={finishing} onClose={() => setFinishing(false)} doneSets={doneSets} onDone={() => { stopRest(); onClose(); }} />
+      <FinishSheet open={finishing} onClose={() => setFinishing(false)} doneSets={doneSets} onDone={(sum) => { stopRest(); onClose(sum); }} />
     </div>
   );
 }
@@ -94,6 +121,14 @@ function ExerciseView({ i, onPrev, onNext, onBack }: { i: number; onPrev: () => 
   const cfg = d.exSettings[ex.id] ?? {};
   const [info, setInfo] = useState(false);
   const allDone = entry.sets.every((x) => x.done);
+  const best = ex.mode !== 'power' ? bestEver(d.sessions, ex.id) : null;
+  const record = !best ? null
+    : ex.mode === 'time' ? `${best.reps} s`
+    : ex.bodyweight && !best.weight ? `${best.reps} reps`
+    : cfg.assisted ? null
+    : `${fmtKg(best.weight)} × ${best.repsAtWeight}`;
+  const curW = entry.sets.find((x) => !x.done)?.weight ?? entry.sets[0]?.weight ?? sg.weight;
+  const plateInfo = ex.barbell && curW && curW >= d.settings.barKg ? fmtPlates(platesFor(curW, d.settings.barKg, d.settings.plates)) : null;
   const isLastEx = i === s.entries.length - 1;
 
   const weightLabel = ex.bodyweight ? (cfg.assisted ? 'Asist. kg' : 'Lastre kg') : 'Peso kg';
@@ -134,6 +169,8 @@ function ExerciseView({ i, onPrev, onNext, onBack }: { i: number; onPrev: () => 
           </p>
         )}
         {cfg.note && <p className="small" style={{ marginTop: 4 }}>⚙️ {cfg.note}</p>}
+        {record && <p className="small" style={{ marginTop: 4 }}>🏆 Tu récord: {record}</p>}
+        {plateInfo && <p className="small" style={{ marginTop: 4 }}>🏋️ Discos por lado: <b>{plateInfo}</b> <span className="muted">(barra {d.settings.barKg} kg)</span></p>}
       </div>
 
       {ex.mode !== 'power' && (
@@ -269,7 +306,7 @@ function SetTimer({ ex, target, onStop }: { ex: Exercise; target: number | null;
   );
 }
 
-function FinishSheet({ open, onClose, doneSets, onDone }: { open: boolean; onClose: () => void; doneSets: number; onDone: () => void }) {
+function FinishSheet({ open, onClose, doneSets, onDone }: { open: boolean; onClose: () => void; doneSets: number; onDone: (s?: Summary) => void }) {
   const [feel, setFeel] = useState<number | undefined>();
   const faces = ['😵', '😮‍💨', '🙂', '💪', '🔥'];
   return (
@@ -282,7 +319,7 @@ function FinishSheet({ open, onClose, doneSets, onDone }: { open: boolean; onClo
           <button key={k} className={`chip ${feel === k + 1 ? 'on' : ''}`} style={{ fontSize: 26, padding: '6px 10px' }} onClick={() => setFeel(k + 1)}>{f}</button>
         ))}
       </div>
-      <button className="btn primary big" style={{ marginTop: 18 }} disabled={doneSets === 0} onClick={() => { finishSession(feel); onDone(); }}>
+      <button className="btn primary big" style={{ marginTop: 18 }} disabled={doneSets === 0} onClick={() => { const a = getState().active; const sum = a ? buildSummary(a) : undefined; finishSession(feel); onDone(sum); }}>
         Guardar entrenamiento
       </button>
       <button className="btn ghost danger full" style={{ marginTop: 8 }} onClick={() => { if (confirm('¿Descartar este entrenamiento? No se guardará nada.')) { discardSession(); onDone(); } }}>

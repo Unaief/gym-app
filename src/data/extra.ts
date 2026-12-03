@@ -6,11 +6,11 @@ const r = (e: E): Exercise => ({ mode: 'reps', increment: 2.5, ...e });
 /** Ejercicios extra para el catálogo (no están en la rutina; se pueden añadir desde "Mi rutina") */
 export const EXTRA: Exercise[] = [
   // ── Piernas ──
-  r({ id: 'deadlift', group: 'Glúteo e isquios', name: 'Peso muerto convencional', img: 'Barbell_Deadlift', equipment: 'Barra con discos en el suelo', muscles: ['Isquios', 'Glúteos', 'Espalda', 'Agarre'],
+  r({ id: 'deadlift', barbell: true, group: 'Glúteo e isquios', name: 'Peso muerto convencional', img: 'Barbell_Deadlift', equipment: 'Barra con discos en el suelo', muscles: ['Isquios', 'Glúteos', 'Espalda', 'Agarre'],
     why: 'El ejercicio que más fuerza total desarrolla.',
     steps: ['Barra sobre la mitad del pie, pies a la anchura de la cadera.', 'Agarra la barra justo por fuera de las piernas, espalda recta y pecho alto.', 'Empuja el suelo con las piernas y estira la cadera, con la barra pegada al cuerpo.', 'Arriba, de pie y recto. Baja llevando la cadera atrás.'],
     errors: ['Redondear la espalda.', 'Barra separada del cuerpo.', 'Tirar con los brazos.'], video: 'peso muerto convencional técnica' }),
-  r({ id: 'front-squat', group: 'Piernas', name: 'Sentadilla frontal', img: 'Front_Barbell_Squat', equipment: 'Barra en rack', muscles: ['Cuádriceps', 'Glúteos', 'Core'],
+  r({ id: 'front-squat', barbell: true, group: 'Piernas', name: 'Sentadilla frontal', img: 'Front_Barbell_Squat', equipment: 'Barra en rack', muscles: ['Cuádriceps', 'Glúteos', 'Core'],
     steps: ['Barra apoyada delante de los hombros, codos altos.', 'Baja recto manteniendo el tronco vertical.', 'Sube empujando el suelo sin bajar los codos.'],
     errors: ['Codos que caen.', 'Tronco que se inclina.'], video: 'sentadilla frontal técnica' }),
   r({ id: 'walking-lunge', group: 'Piernas', name: 'Zancadas caminando', img: 'Barbell_Walking_Lunge', perSide: true, increment: 2, equipment: 'Espacio libre (+ mancuernas)', muscles: ['Cuádriceps', 'Glúteos'],
@@ -37,7 +37,7 @@ export const EXTRA: Exercise[] = [
   // ── Pecho ──
   r({ id: 'db-bench', group: 'Pecho', name: 'Press de banca con mancuernas', img: 'Dumbbell_Bench_Press', increment: 2, equipment: 'Banco plano + mancuernas', muscles: ['Pectoral', 'Tríceps', 'Hombro anterior'],
     steps: ['Túmbate con una mancuerna en cada mano a los lados del pecho.', 'Empuja hacia arriba hasta casi juntarlas.', 'Baja controlado hasta notar estiramiento.'], errors: ['Bajar poco.', 'Codos a 90º.'], video: 'press banca mancuernas técnica' }),
-  r({ id: 'incline-bench', group: 'Pecho', name: 'Press inclinado con barra', img: 'Barbell_Incline_Bench_Press_-_Medium_Grip', equipment: 'Banco inclinado + barra', muscles: ['Pectoral superior', 'Hombro anterior'],
+  r({ id: 'incline-bench', barbell: true, group: 'Pecho', name: 'Press inclinado con barra', img: 'Barbell_Incline_Bench_Press_-_Medium_Grip', equipment: 'Banco inclinado + barra', muscles: ['Pectoral superior', 'Hombro anterior'],
     steps: ['Banco a 30-45º, barra sobre los ojos.', 'Baja a la parte alta del pecho.', 'Empuja hasta estirar los brazos.'], errors: ['Rebotar en el pecho.'], video: 'press inclinado barra técnica' }),
   r({ id: 'pushup', group: 'Pecho', name: 'Flexiones', img: 'Pushups', increment: 0, equipment: 'Suelo', muscles: ['Pectoral', 'Tríceps', 'Core'],
     steps: ['Manos algo más abiertas que los hombros, cuerpo recto.', 'Baja hasta casi tocar el suelo con el pecho.', 'Empuja hasta estirar los brazos.'], errors: ['Cadera caída.', 'Medio recorrido.'], video: 'flexiones técnica correcta' }),
@@ -47,7 +47,7 @@ export const EXTRA: Exercise[] = [
     steps: ['Tumbado, mancuernas arriba con los codos un poco doblados.', 'Abre los brazos en arco hasta notar estiramiento.', 'Cierra como si abrazaras un árbol.'], errors: ['Demasiado peso.', 'Bajar demasiado.'], video: 'aperturas mancuernas técnica' }),
 
   // ── Espalda ──
-  r({ id: 'barbell-row', group: 'Espalda', name: 'Remo con barra', img: 'Bent_Over_Barbell_Row', equipment: 'Barra con discos', muscles: ['Dorsal', 'Romboides', 'Lumbares'],
+  r({ id: 'barbell-row', barbell: true, group: 'Espalda', name: 'Remo con barra', img: 'Bent_Over_Barbell_Row', equipment: 'Barra con discos', muscles: ['Dorsal', 'Romboides', 'Lumbares'],
     steps: ['Inclina el tronco unos 45º con la espalda recta y rodillas algo dobladas.', 'Tira de la barra hacia el ombligo.', 'Baja controlado.'], errors: ['Incorporarte al tirar.', 'Redondear la espalda.'], video: 'remo con barra técnica' }),
   r({ id: 'chinup', group: 'Espalda', name: 'Dominadas supinas (chin-up)', img: 'Chin-Up', bodyweight: true, equipment: 'Barra de dominadas', muscles: ['Dorsal', 'Bíceps'],
     steps: ['Agarre con las palmas hacia ti, a la anchura de los hombros.', 'Sube hasta pasar la barbilla de la barra.', 'Baja del todo controlado.'], errors: ['Balancearte.'], video: 'chin up dominadas supinas técnica' }),
@@ -64,8 +64,12 @@ export const EXTRA: Exercise[] = [
   r({ id: 'rear-fly', group: 'Hombro', name: 'Pájaros en máquina', img: 'Reverse_Machine_Flyes', increment: 5, equipment: 'Máquina de contractor (pec deck) al revés', muscles: ['Deltoides posterior'],
     why: 'Equilibra el hombro: muy útil en deportes de raqueta.',
     steps: ['Siéntate mirando a la máquina, agarres a la altura de los hombros.', 'Abre los brazos hacia atrás con los codos casi rectos.', 'Vuelve despacio.'], errors: ['Encoger los hombros.'], video: 'pájaros máquina deltoides posterior' }),
-  r({ id: 'ohp', group: 'Hombro', name: 'Press militar de pie con barra', img: 'Standing_Military_Press', equipment: 'Barra en rack', muscles: ['Hombros', 'Tríceps', 'Core'],
+  r({ id: 'ohp', barbell: true, group: 'Hombro', name: 'Press militar de pie con barra', img: 'Standing_Military_Press', equipment: 'Barra en rack', muscles: ['Hombros', 'Tríceps', 'Core'],
     steps: ['Barra sobre los hombros, agarre algo más ancho.', 'Aprieta glúteos y abdomen y empuja la barra por encima de la cabeza.', 'Baja hasta la barbilla.'], errors: ['Arquear la lumbar.'], video: 'press militar de pie barra técnica' }),
+
+  r({ id: 'cable-lateral', group: 'Hombro', name: 'Elevación lateral en polea', img: 'Cable_Seated_Lateral_Raise', perSide: true, increment: 1.25, equipment: 'Polea baja, agarre simple', muscles: ['Deltoides lateral'],
+    why: 'La polea mantiene la tensión todo el recorrido.',
+    steps: ['De lado a la polea baja, agarre en la mano más lejana.', 'Sube el brazo hacia el lado hasta la altura del hombro.', 'Baja despacio. Haz todas y cambia de lado.'], errors: ['Encoger el hombro.', 'Balancear el cuerpo.'], video: 'elevación lateral polea técnica' }),
 
   // ── Brazos ──
   r({ id: 'barbell-curl', group: 'Brazos', name: 'Curl con barra', img: 'Barbell_Curl', equipment: 'Barra recta o Z', muscles: ['Bíceps'],
@@ -74,7 +78,7 @@ export const EXTRA: Exercise[] = [
     steps: ['Recostado en banco inclinado, brazos colgando.', 'Sube las mancuernas sin adelantar los codos.', 'Baja hasta estirar del todo.'], errors: ['Adelantar los codos.'], video: 'curl inclinado mancuernas' }),
   r({ id: 'preacher', group: 'Brazos', name: 'Curl predicador en polea', img: 'Cable_Preacher_Curl', equipment: 'Banco Scott + polea baja', muscles: ['Bíceps'],
     steps: ['Brazos apoyados en el banco Scott.', 'Sube el agarre doblando los codos.', 'Baja sin bloquear de golpe.'], errors: ['Levantar los codos del apoyo.'], video: 'curl predicador técnica' }),
-  r({ id: 'close-bench', group: 'Brazos', name: 'Press de banca agarre cerrado', img: 'Close-Grip_Barbell_Bench_Press', equipment: 'Banco + barra', muscles: ['Tríceps', 'Pectoral'],
+  r({ id: 'close-bench', barbell: true, group: 'Brazos', name: 'Press de banca agarre cerrado', img: 'Close-Grip_Barbell_Bench_Press', equipment: 'Banco + barra', muscles: ['Tríceps', 'Pectoral'],
     steps: ['Agarre a la anchura de los hombros.', 'Baja a la parte baja del pecho con los codos pegados.', 'Empuja hasta estirar.'], errors: ['Agarre demasiado cerrado (muñecas).'], video: 'press banca agarre cerrado técnica' }),
   r({ id: 'overhead-tri', group: 'Brazos', name: 'Extensión de tríceps sobre la cabeza', img: 'Cable_Rope_Overhead_Triceps_Extension', equipment: 'Polea con cuerda', muscles: ['Tríceps (cabeza larga)'],
     steps: ['De espaldas a la polea, cuerda detrás de la cabeza.', 'Estira los brazos hacia delante y arriba.', 'Vuelve despacio sin mover los codos.'], errors: ['Abrir los codos.'], video: 'extensión tríceps sobre la cabeza polea' }),

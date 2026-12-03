@@ -12,6 +12,7 @@ export interface Exercise {
   perSide?: boolean;
   increment: number; // kg que se suben de una vez
   bodyweight?: boolean; // el peso apuntado es lastre (o asistencia)
+  barbell?: boolean; // se carga con discos en barra olímpica
   steps: string[];
   errors: string[];
   video: string; // búsqueda de YouTube
@@ -52,6 +53,7 @@ export interface Session {
   endedAt?: number;
   entries: EntryLog[];
   feeling?: number; // 1-5
+  deload?: boolean; // sesión de semana de descarga
 }
 
 export interface WeightLog {
@@ -90,6 +92,9 @@ export interface Settings {
   sound: boolean;
   wakeLock: boolean;
   heightCm?: number;
+  barKg: number;
+  plates: number[];
+  restWarn: number; // segundos de aviso antes de acabar el descanso (0 = sin aviso)
 }
 
 export interface AppData {
@@ -103,4 +108,8 @@ export interface AppData {
   exSettings: Record<string, ExSettings>;
   settings: Settings;
   firstSessionDate?: string;
+  savedAt?: number;
+  deloadUntil?: string; // fecha fin (incluida) de la descarga activa
+  lastDeload?: string;
+  deloadSnooze?: string; // no volver a proponer descarga hasta esta fecha
 }
