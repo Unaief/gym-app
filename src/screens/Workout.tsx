@@ -31,7 +31,7 @@ function buildSummary(s: Session): Summary {
     if (EX_BY_ID[e.exId]?.mode === 'reps') volume += (x.weight ?? 0) * (x.reps ?? 0) * (EX_BY_ID[e.exId]?.perSide ? 2 : 1);
   }
   return {
-    dayName: d.days.find((x) => x.id === s.dayId)?.name ?? s.dayId,
+    dayName: s.dayName ?? d.days.find((x) => x.id === s.dayId)?.name ?? 'Entrenamiento',
     minutes: Math.round((Date.now() - s.startedAt) / 60000),
     sets, volume: Math.round(volume), records: recs.map((r) => r.text), deload: s.deload,
   };
@@ -57,7 +57,7 @@ export function Workout({ onClose }: { onClose: (summary?: Summary) => void }) {
   useEffect(() => { window.scrollTo(0, 0); }, [idx]);
 
   if (!s) return null;
-  const day = d.days.find((x) => x.id === s.dayId)!;
+  const day = d.days.find((x) => x.id === s.dayId) ?? { id: s.dayId, name: s.dayName ?? 'Entrenamiento', focus: '', items: [] };
   const totalSets = s.entries.reduce((n, e) => n + e.sets.length, 0);
   const doneSets = s.entries.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0);
 
@@ -113,7 +113,7 @@ function ExerciseView({ i, onPrev, onNext, onBack }: { i: number; onPrev: () => 
   const s = d.active!;
   const entry = s.entries[i];
   const ex = EX_BY_ID[entry.exId];
-  const day = d.days.find((x) => x.id === s.dayId)!;
+  const day = d.days.find((x) => x.id === s.dayId) ?? { id: s.dayId, name: s.dayName ?? '', focus: '', items: [] };
   const item = day.items.find((x) => x.exId === entry.exId) ?? { exId: ex.id, sets: entry.sets.length, min: 8, max: 12, rest: 90 };
   const sg = suggestionFor(d, item);
   const hist = historyFor(d.sessions, ex.id);

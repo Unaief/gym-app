@@ -3,6 +3,7 @@ import { useData } from './store';
 import { Today } from './screens/Today';
 import { Workout, type Summary } from './screens/Workout';
 import { Sheet } from './components/ui';
+import { Welcome } from './components/Welcome';
 import { Progress } from './screens/Progress';
 import { Body } from './screens/Body';
 import { More } from './screens/More';
@@ -18,7 +19,7 @@ export default function App() {
   const [inWorkout, setInWorkout] = useState(!!d.active);
   const [toast, setToast] = useState<string | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
-  const [moreView, setMoreView] = useState<'cloud' | null>(null);
+  const [moreView, setMoreView] = useState<'cloud' | 'routines' | null>(null);
   const showToast = (t: string) => { setToast(t); setTimeout(() => setToast(null), 2200); };
 
   useEffect(() => { if (!d.active) setInWorkout(false); }, [d.active]);
@@ -30,7 +31,7 @@ export default function App() {
         <Workout onClose={(sum) => { setInWorkout(false); if (sum) setSummary(sum); }} />
       ) : (
         <div className="app">
-          {tab === 'hoy' && <Today onOpenWorkout={() => setInWorkout(true)} onOpenCloud={() => { setMoreView('cloud'); setTab('mas'); }} />}
+          {tab === 'hoy' && <Today onOpenWorkout={() => setInWorkout(true)} onOpenCloud={() => { setMoreView('cloud'); setTab('mas'); }} onOpenRoutines={() => { setMoreView('routines'); setTab('mas'); }} />}
           {tab === 'progreso' && <Progress />}
           {tab === 'cuerpo' && <Body />}
           {tab === 'mas' && <More toast={showToast} initialView={moreView} onViewUsed={() => setMoreView(null)} />}
@@ -51,6 +52,7 @@ export default function App() {
           </nav>
         </div>
       )}
+      <Welcome onCustom={() => { setMoreView('routines'); setTab('mas'); }} />
       <RestBar />
       <Sheet open={!!summary} onClose={() => setSummary(null)}>
         {summary && (

@@ -198,3 +198,30 @@ describe('informe para Claude', () => {
     expect(r).toContain('Peso corporal');
   });
 });
+
+import { normalize } from '../store';
+
+describe('migración a varias rutinas', () => {
+  it('los datos antiguos (v2) conservan su rutina como "Mi rutina" activa', () => {
+    const old = { version: 2, days: DEFAULT_DAYS, sessions: [], settings: {} } as any;
+    const d = normalize(old);
+    expect(d.routines).toHaveLength(1);
+    expect(d.routines![0].name).toBe('Mi rutina');
+    expect(d.activeRoutineId).toBe('mine');
+    expect(d.days[0].id).toBe('IA');
+    expect(d.onboarded).toBe(true);
+  });
+  it('un usuario nuevo empieza sin bienvenida hecha', () => {
+    const d = normalize({ version: 3 });
+    expect(d.onboarded).toBeFalsy();
+    expect(d.routines!.length).toBe(1);
+  });
+});
+
+describe('plantillas', () => {
+  it('todos los ejercicios de las plantillas existen', async () => {
+    const { TEMPLATES } = await import('../data/templates');
+    expect(TEMPLATES).toHaveLength(3);
+    for (const t of TEMPLATES) for (const day of t.days) for (const i of day.items) expect(EX_BY_ID[i.exId], i.exId).toBeTruthy();
+  });
+});

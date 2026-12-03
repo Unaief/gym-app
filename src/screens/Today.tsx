@@ -24,7 +24,7 @@ const ACTS = [
   { type: 'Otro', emoji: '✨', minutes: 60, intensity: 1 as const },
 ];
 
-export function Today({ onOpenWorkout, onOpenCloud }: { onOpenWorkout: () => void; onOpenCloud: () => void }) {
+export function Today({ onOpenWorkout, onOpenCloud, onOpenRoutines }: { onOpenWorkout: () => void; onOpenCloud: () => void; onOpenRoutines: () => void }) {
   const d = useData();
   const cloud = useCloud();
   const deloading = isDeloading(d);
@@ -35,6 +35,7 @@ export function Today({ onOpenWorkout, onOpenCloud }: { onOpenWorkout: () => voi
   const [actOpen, setActOpen] = useState(false);
   const dayId = pick ?? nextDayId(d);
   const day = d.days.find((x) => x.id === dayId) ?? d.days[0];
+  const routineName = d.routines?.find((r) => r.id === d.activeRoutineId)?.name;
   const ramp = isRamp(d);
 
   const ws = weekStart(t);
@@ -44,7 +45,7 @@ export function Today({ onOpenWorkout, onOpenCloud }: { onOpenWorkout: () => voi
   const lastDay = last && d.days.find((x) => x.id === last.dayId);
 
   const recentHard = d.activities.filter((a) => a.date >= addDays(t, -1) && a.intensity >= 2);
-  const isLower = day.id.startsWith('I');
+  const isLower = !!day && /pierna|inferior|leg/i.test(day.name + ' ' + day.focus);
   const legWarning = isLower && recentHard.length > 0;
 
   const go = () => {
@@ -93,7 +94,7 @@ export function Today({ onOpenWorkout, onOpenCloud }: { onOpenWorkout: () => voi
           <div className="row between">
             <div>
               <div className="pill accent">En curso</div>
-              <div className="bold" style={{ fontSize: 20, marginTop: 6 }}>{d.days.find((x) => x.id === d.active!.dayId)?.name}</div>
+              <div className="bold" style={{ fontSize: 20, marginTop: 6 }}>{d.active.dayName ?? d.days.find((x) => x.id === d.active!.dayId)?.name}</div>
               <div className="small muted">Empezado a las {new Date(d.active.startedAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</div>
             </div>
             <Icon name="next" size={28} />
@@ -108,9 +109,16 @@ export function Today({ onOpenWorkout, onOpenCloud }: { onOpenWorkout: () => voi
         </div>
       )}
 
-      {!d.active && (
+      {!d.active && (!day || day.items.length === 0) && (
+        <button className="card section tap" style={{ width: '100%', textAlign: 'left' }} onClick={onOpenRoutines}>
+          <div className="bold">Tu rutina no tiene ejercicios{day ? ` en ${day.name}` : ''}</div>
+          <div className="small muted">Añádelos en Más → Mis rutinas.</div>
+        </button>
+      )}
+
+      {!d.active && day && day.items.length > 0 && (
         <div className="section">
-          <div className="section-h">Te toca</div>
+          <div className="section-h">Te toca{routineName ? ` · ${routineName}` : ''}</div>
           <div className="card hero">
             <div className="row between">
               <div>
@@ -191,7 +199,7 @@ export function Today({ onOpenWorkout, onOpenCloud }: { onOpenWorkout: () => voi
           <div className="section-h">Último entrenamiento</div>
           <div className="card">
             <div className="row between">
-              <div className="bold">{lastDay?.name ?? last.dayId}</div>
+              <div className="bold">{last.dayName ?? lastDay?.name ?? 'Entrenamiento'}</div>
               <div className="small muted">{relDay(last.date)}{last.endedAt ? ` · ${fmtDuration(last.endedAt - last.startedAt)}` : ''}</div>
             </div>
             <div className="small muted" style={{ marginTop: 4 }}>

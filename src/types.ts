@@ -18,6 +18,12 @@ export interface Exercise {
   video: string; // búsqueda de YouTube
 }
 
+export interface Routine {
+  id: string;
+  name: string;
+  days: Day[];
+}
+
 export interface PlanItem {
   exId: string;
   sets: number;
@@ -48,6 +54,8 @@ export interface EntryLog {
 export interface Session {
   id: string;
   dayId: string;
+  dayName?: string;
+  routineId?: string;
   date: string; // YYYY-MM-DD
   startedAt: number;
   endedAt?: number;
@@ -99,7 +107,10 @@ export interface Settings {
 
 export interface AppData {
   version: number;
-  days: Day[];
+  days: Day[]; // días de la rutina activa (copia de routines[activa].days)
+  routines?: Routine[];
+  activeRoutineId?: string;
+  onboarded?: boolean;
   sessions: Session[];
   active?: Session;
   weights: WeightLog[];

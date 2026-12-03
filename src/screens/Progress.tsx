@@ -86,7 +86,7 @@ export function Progress() {
             return (
               <details key={s.id}>
                 <summary>
-                  <span>{day?.name ?? s.dayId} <span className="muted small">· {fmtLong(s.date)}</span></span>
+                  <span>{s.dayName ?? day?.name ?? 'Entrenamiento'} <span className="muted small">· {fmtLong(s.date)}</span></span>
                   <Icon name="down" size={18} />
                 </summary>
                 <div className="small muted">{s.endedAt ? fmtDuration(s.endedAt - s.startedAt) : ''}{s.feeling ? ` · ${['😵', '😮‍💨', '🙂', '💪', '🔥'][s.feeling - 1]}` : ''}</div>

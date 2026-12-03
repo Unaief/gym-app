@@ -1,12 +1,16 @@
 import { useSyncExternalStore } from 'react';
 import type { AppData } from './types';
-import { DEFAULT_DAYS } from './data/plan';
+import { TEMPLATES } from './data/templates';
 
 const KEY = 'gym-app-v1';
 
+const FIRST = TEMPLATES[0];
+
 export const DEFAULT_DATA: AppData = {
-  version: 2,
-  days: DEFAULT_DAYS,
+  version: 3,
+  days: FIRST.days.map((d) => ({ ...d, id: `t1-${d.id}` })),
+  routines: [{ id: 't1', name: FIRST.name, days: FIRST.days.map((d) => ({ ...d, id: `t1-${d.id}` })) }],
+  activeRoutineId: 't1',
   sessions: [],
   weights: [],
   activities: [],
@@ -25,18 +29,31 @@ export const DEFAULT_DATA: AppData = {
   },
 };
 
+/** Completa campos que falten y migra datos de versiones anteriores */
+export function normalize(d: Partial<AppData>): AppData {
+  const out = { ...structuredClone(DEFAULT_DATA), ...d, settings: { ...DEFAULT_DATA.settings, ...d.settings } } as AppData;
+  const v = d.version ?? 1;
+  if (v < 2) out.settings.rampWeeks = 0; // v2: sin semanas de reenganche
+  if (v < 3) {
+    // v3: varias rutinas. La rutina que ya tenías pasa a ser "Mi rutina"
+    const days = d.days?.length ? d.days : structuredClone(DEFAULT_DATA.days);
+    out.routines = [{ id: 'mine', name: 'Mi rutina', days }];
+    out.activeRoutineId = 'mine';
+    out.days = days;
+    out.onboarded = true;
+  }
+  if (!out.days?.length) out.days = structuredClone(DEFAULT_DATA.days);
+  if (!out.routines?.length) out.routines = [{ id: 'mine', name: 'Mi rutina', days: out.days }];
+  if (!out.routines.some((r) => r.id === out.activeRoutineId)) out.activeRoutineId = out.routines[0].id;
+  out.version = 3;
+  return out;
+}
+
 function load(): AppData {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return structuredClone(DEFAULT_DATA);
-    const d = JSON.parse(raw) as AppData;
-    const out = { ...structuredClone(DEFAULT_DATA), ...d, settings: { ...DEFAULT_DATA.settings, ...d.settings } };
-    if ((d.version ?? 1) < 2) {
-      // v2: sin semanas de reenganche por defecto
-      out.settings.rampWeeks = 0;
-      out.version = 2;
-    }
-    return out;
+    return normalize(JSON.parse(raw));
   } catch {
     return structuredClone(DEFAULT_DATA);
   }
@@ -62,7 +79,7 @@ export function setState(fn: (d: AppData) => AppData, opts: { keepSavedAt?: bool
 }
 
 export function replaceAll(d: AppData, opts: { keepSavedAt?: boolean } = {}) {
-  setState(() => ({ ...structuredClone(DEFAULT_DATA), ...d, settings: { ...DEFAULT_DATA.settings, ...d.settings } }), opts);
+  setState(() => normalize(d), opts);
 }
 
 export function subscribe(cb: () => void) {

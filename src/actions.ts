@@ -3,7 +3,7 @@ import { EX_BY_ID } from './data/exercises';
 import { historyFor, roundTo, suggest, fmtKg, type Suggestion } from './logic/progression';
 import { deloadEnd, isDeloading } from './logic/deload';
 import { addDays, today } from './logic/dates';
-import type { AppData, PlanItem, Session, SetLog } from './types';
+import type { AppData, Day, PlanItem, Session, SetLog } from './types';
 
 export function nextDayId(d: AppData): string {
   const done = [...d.sessions].sort((a, b) => b.startedAt - a.startedAt);
@@ -56,6 +56,8 @@ export function startSession(dayId: string) {
       id: uid(),
       deload: isDeloading(d) || undefined,
       dayId: day.id,
+      dayName: day.name,
+      routineId: d.activeRoutineId,
       date: today(),
       startedAt: Date.now(),
       entries: day.items.map((it) => {
@@ -138,4 +140,50 @@ export function deleteSession(id: string) {
 
 export function getActive() {
   return getState().active;
+}
+
+// ───────── Rutinas ─────────
+
+/** Cambia los días de una rutina (y la copia activa si es la activa) */
+export function updateRoutineDays(routineId: string, fn: (days: Day[]) => Day[]) {
+  setState((d) => {
+    const routines = (d.routines ?? []).map((r) => (r.id === routineId ? { ...r, days: fn(r.days) } : r));
+    const active = routines.find((r) => r.id === d.activeRoutineId);
+    return { ...d, routines, days: active ? active.days : d.days };
+  });
+}
+
+export function renameRoutine(id: string, name: string) {
+  setState((d) => ({ ...d, routines: (d.routines ?? []).map((r) => (r.id === id ? { ...r, name } : r)) }));
+}
+
+export function activateRoutine(id: string) {
+  setState((d) => {
+    const r = d.routines?.find((x) => x.id === id);
+    return r ? { ...d, activeRoutineId: id, days: r.days } : d;
+  });
+}
+
+/** Crea una rutina copiando `days` con ids nuevos. Devuelve su id */
+export function createRoutine(name: string, days: Day[], activate = false): string {
+  const rid = uid().slice(0, 8);
+  const fresh = days.map((day, k) => ({ ...structuredClone(day), id: `${rid}-${k}` }));
+  setState((d) => ({
+    ...d,
+    routines: [...(d.routines ?? []), { id: rid, name, days: fresh }],
+    ...(activate ? { activeRoutineId: rid, days: fresh } : {}),
+  }));
+  return rid;
+}
+
+export function emptyDays(n: number): Day[] {
+  return Array.from({ length: n }, (_, k) => ({ id: String(k), name: `Día ${k + 1}`, focus: '', items: [] }));
+}
+
+export function deleteRoutine(id: string) {
+  setState((d) => {
+    const routines = (d.routines ?? []).filter((r) => r.id !== id);
+    if (!routines.length || id === d.activeRoutineId) return d;
+    return { ...d, routines };
+  });
 }
