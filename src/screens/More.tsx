@@ -8,6 +8,7 @@ import { CloudPanel, CloudPill } from '../components/Cloud';
 import { isDeloading } from '../logic/deload';
 import { startDeload, stopDeload } from '../actions';
 import { fmtShort } from '../logic/dates';
+import { forceUpdate } from '../updater';
 import type { Exercise } from '../types';
 import { DEFAULT_DAYS } from '../data/plan';
 import { today } from '../logic/dates';
@@ -175,8 +176,9 @@ export function More({ toast, initialView, onViewUsed }: { toast: (t: string) =>
           <Icon name="trash" size={18} /> Borrar todos los datos
         </button>
         <p className="tiny muted center" style={{ marginTop: 14 }}>
-          Fotos de ejercicios: Free Exercise DB (dominio público).<br />Gym App · hecha para Unai
+          Fotos de ejercicios: Free Exercise DB (dominio público).<br />Gym App · versión del {__BUILD__}
         </p>
+        <button className="btn ghost full muted" onClick={forceUpdate}>Buscar actualización</button>
       </div>
     </div>
   );

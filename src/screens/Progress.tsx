@@ -6,11 +6,13 @@ import { fmtDuration, fmtLong, weekStart, addDays, today } from '../logic/dates'
 import { Icon, LineChart, Sheet, Thumb } from '../components/ui';
 import { ExerciseInfo } from '../components/ExerciseInfo';
 import { deleteSession } from '../actions';
+import { AskClaude } from '../components/AskClaude';
 
 export function Progress() {
   const d = useData();
   const [exId, setExId] = useState<string | null>(null);
   const [tab, setTab] = useState<'ej' | 'ses'>('ej');
+  const [ask, setAsk] = useState(false);
 
   const exIds = useMemo(() => {
     const seen = new Set<string>();
@@ -28,6 +30,11 @@ export function Progress() {
     <div className="screen">
       <h1 className="title">Progreso</h1>
       <div className="subtitle">{d.sessions.length} entrenamientos guardados</div>
+
+      <button className="card hero tap section row between" style={{ width: '100%', textAlign: 'left' }} onClick={() => setAsk(true)}>
+        <span><b style={{ fontSize: 17 }}>🤖 Preguntar a Claude</b><div className="small muted">Te digo cómo vas con tus datos delante</div></span>
+        <Icon name="next" />
+      </button>
 
       <div className="section card">
         <div className="small muted bold" style={{ marginBottom: 8 }}>Entrenamientos por semana</div>
@@ -105,6 +112,7 @@ export function Progress() {
       )}
 
       <ExerciseSheet exId={exId} onClose={() => setExId(null)} />
+      <AskClaude open={ask} onClose={() => setAsk(false)} />
     </div>
   );
 }

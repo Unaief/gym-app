@@ -181,3 +181,20 @@ describe('alternativas', () => {
     }
   });
 });
+
+import { buildReport } from './report';
+import { DEFAULT_DATA } from '../store';
+
+describe('informe para Claude', () => {
+  it('incluye contexto, evolución y pregunta', () => {
+    const d = { ...structuredClone(DEFAULT_DATA), sessions: [
+      sess('2026-11-25', 'back-squat', [set(60, 8), set(60, 8)]),
+      sess('2026-11-28', 'back-squat', [set(62.5, 7), set(62.5, 6)]),
+    ], weights: [{ date: '2026-11-28', kg: 78 }] };
+    const r = buildReport(d, null, '¿Cómo voy?');
+    expect(r).toContain('Sentadilla con barra: 2 sesiones');
+    expect(r).toContain('62,5×7');
+    expect(r).toContain('¿Cómo voy?');
+    expect(r).toContain('Peso corporal');
+  });
+});
