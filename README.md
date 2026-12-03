@@ -11,10 +11,10 @@ App de entrenamiento de fuerza para el móvil (PWA): rutina de 4 días tren supe
 
 ## Qué hace
 - **Hoy:** te dice qué día toca (Inferior A → Superior A → Inferior B → Superior B) con el peso recomendado para cada ejercicio.
-- **Entrenamiento:** fotos de cada ejercicio (inicio y final), pasos en español, vídeo, apuntar peso y reps, descanso automático con aviso sonoro, cronómetro para planchas y tiempo bajo tensión.
+- **Entrenamiento:** calentamiento automático en los ejercicios principales, cambiar un ejercicio solo para hoy, tiempo restante estimado, fotos de cada ejercicio (inicio y final), pasos en español, vídeo, apuntar peso y reps, descanso automático con aviso sonoro, cronómetro para planchas y tiempo bajo tensión.
 - **Progresión (doble progresión):** cuando haces el máximo de reps en todas las series, sube el peso; si dos sesiones seguidas no llegas al mínimo, lo baja.
 - **Reenganche:** las 2 primeras semanas, máximo 2 series y 2-3 reps en reserva.
-- **Progreso:** gráficas de peso y fuerza estimada (1RM) por ejercicio e historial.
+- **Progreso:** series por músculo a la semana, gráficas de peso y fuerza estimada (1RM) por ejercicio e historial.
 - **Cuerpo:** peso diario con media de 7 días y consejo según tu objetivo; proteína del día con batidos y comidas; calculadora de proteína.
 - **Actividades:** pádel, monte… y aviso si llegas cansado a un día de pierna.
 - **Récords personales** y resumen al terminar cada entrenamiento.
@@ -33,10 +33,23 @@ Los datos se guardan en el móvil (localStorage) y, si activas la copia en la nu
 ```bash
 npm install
 npm run dev      # http://localhost:5173/gym-app/
-npm test         # tests de la lógica de progresión, peso y proteína
+npm test         # pruebas de la lógica (progresión, récords, calentamiento, volumen…)
 npm run build    # genera dist/
+npm run e2e      # pruebas de pantallas con Playwright (abre la app como un iPhone)
 ```
-Cada `push` a `main` se publica solo en GitHub Pages (`.github/workflows/deploy.yml`).
+Cada `push` a `main` pasa por GitHub Actions (`.github/workflows/deploy.yml`): comprueba tipos, pruebas de lógica, compila y pruebas de pantallas. Solo si todo sale bien se publica en GitHub Pages.
+
+### Estructura
+```
+src/
+  data/        ejercicios, alternativas, rutinas y plantillas
+  logic/       cálculo puro y probado: progresión, récords, discos, calentamiento,
+               descarga, volumen, peso/proteína, informe para Claude
+  screens/     Hoy, Progreso, Cuerpo, workout/ (entrenamiento) y more/ (Más)
+  components/  piezas reutilizables (fotos, gráficas, hojas, nube…)
+  store.ts     datos en el móvil + migraciones · cloud.ts copia en GitHub Gist
+e2e/           pruebas de pantallas
+```
 
 Tecnología: React 18 + TypeScript + Vite + vite-plugin-pwa. Sin servidor.
 

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Icon, NumInput } from '../components/ui';
-import { useNow } from '../timer';
-import { beep, keepAwake, unlockAudio } from '../sound';
-import { platesFor, fmtPlates } from '../logic/plates';
-import { setState, useData } from '../store';
-import { pad } from '../logic/dates';
+import { Icon, NumInput } from '../../components/ui';
+import { useNow } from '../../timer';
+import { beep, keepAwake, unlockAudio } from '../../sound';
+import { platesFor, fmtPlates } from '../../logic/plates';
+import { setState, useData } from '../../store';
+import { pad } from '../../logic/dates';
 
 const fmtMs = (ms: number) => {
   const t = Math.max(0, ms);

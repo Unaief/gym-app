@@ -1,3 +1,4 @@
+/// <reference types="vitest" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -7,6 +8,7 @@ const BUILD = new Date().toLocaleString('es-ES', { timeZone: 'Europe/Madrid', da
 export default defineConfig({
   base: '/gym-app/',
   define: { __BUILD__: JSON.stringify(BUILD) },
+  test: { include: ['src/**/*.test.ts'] },
   plugins: [
     react(),
     VitePWA({

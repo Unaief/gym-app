@@ -7,6 +7,7 @@ import { Icon, LineChart, Sheet, Thumb } from '../components/ui';
 import { ExerciseInfo } from '../components/ExerciseInfo';
 import { deleteSession } from '../actions';
 import { AskClaude } from '../components/AskClaude';
+import { MuscleVolume } from '../components/MuscleVolume';
 
 export function Progress() {
   const d = useData();
@@ -47,6 +48,8 @@ export function Progress() {
           ))}
         </div>
       </div>
+
+      <div className="section"><MuscleVolume /></div>
 
       <div className="seg section">
         <button className={tab === 'ej' ? 'on' : ''} onClick={() => setTab('ej')}>Ejercicios</button>

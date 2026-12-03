@@ -47,6 +47,7 @@ export interface SetLog {
 
 export interface EntryLog {
   exId: string;
+  from?: string; // ejercicio original de la rutina si se cambió solo para hoy
   sets: SetLog[];
   note?: string;
 }

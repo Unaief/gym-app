@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { useData } from '../store';
-import { EX_BY_ID } from '../data/exercises';
-import { ALTERNATIVES } from '../data/alternatives';
-import { TEMPLATES } from '../data/templates';
-import { DEFAULT_DAYS } from '../data/plan';
-import { activateRoutine, createRoutine, deleteRoutine, emptyDays, renameRoutine, updateRoutineDays } from '../actions';
-import { Icon, Sheet, Thumb } from '../components/ui';
-import { ExerciseList } from '../components/ExerciseList';
-import type { Day, PlanItem } from '../types';
+import { useData } from '../../store';
+import { EX_BY_ID } from '../../data/exercises';
+import { ALTERNATIVES } from '../../data/alternatives';
+import { TEMPLATES } from '../../data/templates';
+import { DEFAULT_DAYS } from '../../data/plan';
+import { activateRoutine, createRoutine, deleteRoutine, emptyDays, renameRoutine, updateRoutineDays } from '../../actions';
+import { Icon, Sheet, Thumb } from '../../components/ui';
+import { ExerciseList } from '../../components/ExerciseList';
+import type { Day, PlanItem } from '../../types';
 
 export function Routines({ onBack, toast }: { onBack: () => void; toast: (t: string) => void }) {
   const d = useData();

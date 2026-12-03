@@ -1,9 +1,10 @@
+import type { Session } from '../types';
 import { describe, expect, it } from 'vitest';
 import { suggest, historyFor, roundTo } from './progression';
 import { weightTrend, weightAdvice, proteinPlan } from './body';
 import { EX_BY_ID } from '../data/exercises';
 import { DEFAULT_DAYS } from '../data/plan';
-import type { Session } from '../types';
+
 
 const squat = EX_BY_ID['back-squat'];
 const squatItem = DEFAULT_DAYS[0].items[1]; // 3 × 5-8
@@ -223,5 +224,78 @@ describe('plantillas', () => {
     const { TEMPLATES } = await import('../data/templates');
     expect(TEMPLATES).toHaveLength(4);
     for (const t of TEMPLATES) for (const day of t.days) for (const i of day.items) expect(EX_BY_ID[i.exId], i.exId).toBeTruthy();
+  });
+});
+
+import { warmupSets, needsWarmup } from './warmup';
+import { planItemFor, remainingMinutes } from './session';
+import { setsPerGroup, volumeTips } from './volume';
+import { buildSummary } from './summary';
+
+describe('calentamiento', () => {
+  const P = [25, 20, 15, 10, 5, 2.5, 1.25];
+  it('sentadilla 80 kg: barra, 40 %, 60 %, 80 % con discos', () => {
+    const w = warmupSets(EX_BY_ID['back-squat'], 80, 20, P, 2.5);
+    expect(w.map((x) => x.weight)).toEqual([20, 32.5, 47.5, 65]);
+    expect(w[0].label).toBe('Barra sola');
+    expect(w[1].plates).toBe('5 + 1,25');
+  });
+  it('peso ligero con barra: menos aproximaciones', () => {
+    const w = warmupSets(EX_BY_ID['bench'], 40, 20, P, 2.5);
+    expect(w.map((x) => x.weight)).toEqual([20, 30]);
+  });
+  it('mancuernas: 50 % y 75 %', () => {
+    expect(warmupSets(EX_BY_ID['incline-db'], 24, 20, P, 2).map((x) => x.weight)).toEqual([12, 18]);
+  });
+  it('solo en ejercicios principales con peso', () => {
+    const plan = DEFAULT_DAYS[0].items;
+    expect(needsWarmup(EX_BY_ID['back-squat'], plan[1])).toBe(true);
+    expect(needsWarmup(EX_BY_ID['standing-calf'], plan[5])).toBe(false);
+    expect(needsWarmup(EX_BY_ID['box-jump'], plan[0])).toBe(false);
+  });
+});
+
+describe('entrenamiento en curso', () => {
+  const d = { ...structuredClone(DEFAULT_DATA), days: DEFAULT_DAYS };
+  const s: Session = { id: 'x', dayId: 'IA', date: '2026-12-04', startedAt: 0, entries: [
+    { exId: 'back-squat', sets: [set(60, 8), { weight: 60, reps: null, done: false }] },
+    { exId: 'hack-squat', from: 'rdl', sets: [{ weight: null, reps: null, done: false }] },
+    { exId: 'plank', from: 'pallof', sets: [{ weight: null, reps: null, done: false }] },
+  ] };
+  it('un ejercicio cambiado hoy usa el plan del original', () => {
+    const it = planItemFor(d, s, s.entries[1]);
+    expect(it.exId).toBe('hack-squat');
+    expect(it.min).toBe(6);
+    expect(it.rest).toBe(150);
+  });
+  it('si cambia el tipo (reps → segundos) usa valores razonables', () => {
+    const it = planItemFor(d, s, s.entries[2]);
+    expect([it.min, it.max]).toEqual([30, 45]);
+  });
+  it('tiempo restante', () => {
+    // sentadilla: 45 + 180 + 30 · hack (plan de rdl): 45 + 150 + 30 · plancha (última): 45 → 525 s ≈ 9 min
+    expect(remainingMinutes(d, s)).toBe(9);
+    expect(remainingMinutes(d, s, 120)).toBe(11);
+  });
+  it('resumen: series y kilos movidos', () => {
+    const sum = buildSummary(d, s, 30 * 60000);
+    expect(sum.sets).toBe(1);
+    expect(sum.volume).toBe(480);
+    expect(sum.minutes).toBe(30);
+  });
+});
+
+describe('series por músculo', () => {
+  it('cuenta series hechas por grupo y no cuenta la potencia', () => {
+    const per = setsPerGroup([
+      sess('2026-12-01', 'back-squat', [set(60, 8), set(60, 8)]),
+      sess('2026-12-02', 'bench', [set(50, 8)]),
+      sess('2026-12-02', 'box-jump', [set(0, 3)]),
+    ], '2026-11-30', '2026-12-06');
+    expect(per).toEqual({ Piernas: 2, Pecho: 1 });
+  });
+  it('avisa si empujas mucho más de lo que tiras', () => {
+    const tips = volumeTips({ Pecho: 16, Hombro: 10, Espalda: 10, Piernas: 12, 'Glúteo e isquios': 10, Brazos: 10 });
+    expect(tips.some((t) => t.text.includes('Empujas'))).toBe(true);
   });
 });

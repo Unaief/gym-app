@@ -1,10 +1,13 @@
-name: Publicar en GitHub Pages
+name: Probar y publicar
 on:
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: publicar
+  cancel-in-progress: true
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -15,9 +18,24 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
-      - run: npm test
-      - run: npm run build
-      - name: Subir a la rama gh-pages
+      - name: Comprobar tipos
+        run: npx tsc --noEmit -p .
+      - name: Pruebas de la lógica
+        run: npm test
+      - name: Compilar
+        run: npm run build
+      - name: Instalar navegador para las pruebas
+        run: npx playwright install --with-deps chromium
+      - name: Pruebas de pantallas
+        run: npm run e2e
+      - name: Guardar informe si fallan
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-pruebas
+          path: test-results
+          retention-days: 7
+      - name: Publicar en la rama gh-pages
         run: |
           cd dist
           touch .nojekyll

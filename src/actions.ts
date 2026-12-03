@@ -2,6 +2,7 @@ import { getState, setState, uid } from './store';
 import { EX_BY_ID } from './data/exercises';
 import { historyFor, roundTo, suggest, fmtKg, type Suggestion } from './logic/progression';
 import { deloadEnd, isDeloading } from './logic/deload';
+import { planItemFor } from './logic/session';
 import { addDays, today } from './logic/dates';
 import type { AppData, Day, PlanItem, Session, SetLog } from './types';
 
@@ -185,5 +186,24 @@ export function deleteRoutine(id: string) {
     const routines = (d.routines ?? []).filter((r) => r.id !== id);
     if (!routines.length || id === d.activeRoutineId) return d;
     return { ...d, routines };
+  });
+}
+
+// ───────── Cambiar un ejercicio solo para hoy ─────────
+
+/** Sustituye el ejercicio `exIdx` del entrenamiento en curso. No toca la rutina. */
+export function swapToday(exIdx: number, newExId: string) {
+  setState((d) => {
+    const s = d.active;
+    if (!s) return d;
+    const e = s.entries[exIdx];
+    const original = e.from ?? e.exId;
+    const from = newExId === original ? undefined : original;
+    const draft = { exId: newExId, from, sets: e.sets };
+    const item = planItemFor(d, s, draft);
+    const sg = suggestionFor(d, item);
+    const sets: SetLog[] = Array.from({ length: sg.sets }, () => ({ weight: sg.weight, reps: null, done: false }));
+    const entries = s.entries.map((x, k) => (k === exIdx ? { exId: newExId, from, sets } : x));
+    return { ...d, active: { ...s, entries } };
   });
 }
