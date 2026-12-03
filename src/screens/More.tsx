@@ -1,0 +1,266 @@
+import { useRef, useState } from 'react';
+import { DEFAULT_DATA, getState, replaceAll, setState, useData } from '../store';
+import { EXERCISES, EX_BY_ID } from '../data/exercises';
+import { DEFAULT_DAYS } from '../data/plan';
+import { today } from '../logic/dates';
+import { Icon, Sheet, Thumb } from '../components/ui';
+import { ExerciseInfo } from '../components/ExerciseInfo';
+import type { AppData, PlanItem } from '../types';
+
+export function More({ toast }: { toast: (t: string) => void }) {
+  const d = useData();
+  const [view, setView] = useState<'menu' | 'routine' | 'catalog'>('menu');
+  const [exOpen, setExOpen] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const S = d.settings;
+  const set = (patch: Partial<typeof S>) => setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
+
+  if (view === 'routine') return <RoutineEditor onBack={() => setView('menu')} />;
+  if (view === 'catalog')
+    return (
+      <div className="screen">
+        <button className="btn sm" onClick={() => setView('menu')}><Icon name="back" size={16} /> Volver</button>
+        <h1 className="title" style={{ marginTop: 12 }}>Ejercicios</h1>
+        <div className="subtitle">Toca uno para ver cómo se hace</div>
+        <div className="stack section">
+          {EXERCISES.map((ex) => (
+            <button key={ex.id} className="card tap" style={{ textAlign: 'left' }} onClick={() => setExOpen(ex.id)}>
+              <div className="ex-row"><Thumb ex={ex} /><div className="grow"><div className="ex-name">{ex.name}</div><div className="small muted">{ex.muscles.join(', ')}</div></div></div>
+            </button>
+          ))}
+        </div>
+        <ExSettingsSheet exId={exOpen} onClose={() => setExOpen(null)} />
+      </div>
+    );
+
+  const exportJSON = async () => {
+    const blob = new Blob([JSON.stringify(getState(), null, 2)], { type: 'application/json' });
+    const name = `gym-app-copia-${today()}.json`;
+    const file = new File([blob], name, { type: 'application/json' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Copia de seguridad Gym App' }); return; } catch { /* cancelado */ }
+    }
+    download(blob, name);
+  };
+
+  const exportCSV = () => {
+    const rows = [['fecha', 'dia', 'ejercicio', 'serie', 'peso_kg', 'reps_o_segundos', 'nota']];
+    for (const s of getState().sessions) {
+      const day = getState().days.find((x) => x.id === s.dayId)?.name ?? s.dayId;
+      for (const e of s.entries) e.sets.filter((x) => x.done).forEach((x, j) =>
+        rows.push([s.date, day, EX_BY_ID[e.exId]?.name ?? e.exId, String(j + 1), x.weight == null ? '' : String(x.weight).replace('.', ','), String(x.reps ?? ''), e.note ?? '']));
+    }
+    const csv = '﻿' + rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(';')).join('\n');
+    download(new Blob([csv], { type: 'text/csv' }), `gym-app-series-${today()}.csv`);
+  };
+
+  const importJSON = async (f: File) => {
+    try {
+      const data = JSON.parse(await f.text()) as AppData;
+      if (!data || !Array.isArray(data.sessions) || !Array.isArray(data.days)) throw new Error();
+      if (confirm(`¿Restaurar la copia? Tiene ${data.sessions.length} entrenamientos y sustituirá los datos actuales.`)) {
+        replaceAll(data);
+        toast('Copia restaurada');
+      }
+    } catch {
+      alert('Ese archivo no es una copia válida de Gym App.');
+    }
+  };
+
+  return (
+    <div className="screen">
+      <h1 className="title">Más</h1>
+
+      <div className="section stack">
+        <button className="card tap row between" onClick={() => setView('routine')}>
+          <span className="row"><Icon name="edit" /> <span><b>Mi rutina</b><div className="small muted">Cambiar ejercicios, series y reps</div></span></span><Icon name="next" />
+        </button>
+        <button className="card tap row between" onClick={() => setView('catalog')}>
+          <span className="row"><Icon name="dumbbell" /> <span><b>Ejercicios</b><div className="small muted">Fotos, técnica y ajustes de cada uno</div></span></span><Icon name="next" />
+        </button>
+      </div>
+
+      <div className="section">
+        <div className="section-h">Ajustes</div>
+        <div className="card stack">
+          <Toggle label="Sonidos (descanso y cronómetro)" on={S.sound} onChange={(v) => set({ sound: v })} />
+          <Toggle label="Mantener la pantalla encendida al entrenar" on={S.wakeLock} onChange={(v) => set({ wakeLock: v })} />
+          <div className="row between">
+            <span>Semanas de reenganche</span>
+            <div className="seg" style={{ width: 150 }}>
+              {[0, 1, 2, 3].map((n) => <button key={n} className={S.rampWeeks === n ? 'on' : ''} onClick={() => set({ rampWeeks: n })}>{n}</button>)}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="section">
+        <div className="section-h">Copia de seguridad</div>
+        <div className="card stack">
+          <p className="small muted">Tus datos se guardan solo en este móvil. Haz una copia cada pocas semanas y guárdala en Archivos o iCloud.</p>
+          <button className="btn full" onClick={exportJSON}><Icon name="down" size={18} /> Exportar copia (.json)</button>
+          <button className="btn full" onClick={() => fileRef.current?.click()}><Icon name="up" size={18} /> Restaurar copia</button>
+          <button className="btn full" onClick={exportCSV}>Exportar series a Excel (.csv)</button>
+          <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && importJSON(e.target.files[0])} />
+        </div>
+      </div>
+
+      <div className="section">
+        <div className="section-h">Instalar en el iPhone</div>
+        <div className="card">
+          <ol className="list-steps small">
+            <li>Abre esta página en <b>Safari</b>.</li>
+            <li>Pulsa el botón <b>Compartir</b> (cuadrado con flecha).</li>
+            <li>Elige <b>Añadir a pantalla de inicio</b>.</li>
+            <li>Ábrela siempre desde el icono: va a pantalla completa y funciona sin internet.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div className="section">
+        <button className="btn danger full" onClick={() => { if (confirm('¿Borrar TODOS los datos? No se puede deshacer.') && confirm('¿Seguro? Haz antes una copia si la quieres.')) { replaceAll(structuredClone(DEFAULT_DATA)); toast('Datos borrados'); } }}>
+          <Icon name="trash" size={18} /> Borrar todos los datos
+        </button>
+        <p className="tiny muted center" style={{ marginTop: 14 }}>
+          Fotos de ejercicios: Free Exercise DB (dominio público).<br />Gym App · hecha para Unai
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function download(blob: Blob, name: string) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button className="row between" style={{ width: '100%', textAlign: 'left' }} onClick={() => onChange(!on)}>
+      <span>{label}</span>
+      <span style={{ width: 50, height: 30, borderRadius: 20, background: on ? 'var(--accent)' : 'var(--line)', position: 'relative', flexShrink: 0, transition: '.2s' }}>
+        <span style={{ position: 'absolute', top: 3, left: on ? 23 : 3, width: 24, height: 24, borderRadius: 12, background: on ? 'var(--accent-ink)' : '#fff', transition: '.2s' }} />
+      </span>
+    </button>
+  );
+}
+
+function ExSettingsSheet({ exId, onClose }: { exId: string | null; onClose: () => void }) {
+  const d = useData();
+  if (!exId) return null;
+  const ex = EX_BY_ID[exId];
+  const cfg = d.exSettings[exId] ?? {};
+  const upd = (p: object) => setState((s) => ({ ...s, exSettings: { ...s.exSettings, [exId]: { ...cfg, ...p } } }));
+  return (
+    <Sheet open onClose={onClose}>
+      <h2 style={{ fontSize: 20, marginBottom: 12 }}>{ex.name}</h2>
+      <ExerciseInfo ex={ex} openSteps />
+      {ex.mode === 'reps' && (
+        <div className="card section stack">
+          <div className="bold">Ajustes del ejercicio</div>
+          <div className="row between">
+            <span className="small">Subida de peso cada vez</span>
+            <div className="chips">
+              {[1, 1.25, 2, 2.5, 5, 10].map((v) => (
+                <button key={v} className={`chip ${(cfg.increment ?? ex.increment) === v ? 'on' : ''}`} style={{ padding: '6px 9px' }} onClick={() => upd({ increment: v })}>{String(v).replace('.', ',')}</button>
+              ))}
+            </div>
+          </div>
+          {ex.bodyweight && <Toggle label="Uso máquina asistida (el peso es ayuda)" on={!!cfg.assisted} onChange={(v) => upd({ assisted: v })} />}
+          <div className="field">
+            <label>Mis ajustes de máquina</label>
+            <input value={cfg.note ?? ''} placeholder="Ej.: asiento 5" onChange={(e) => upd({ note: e.target.value })} />
+          </div>
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
+function RoutineEditor({ onBack }: { onBack: () => void }) {
+  const d = useData();
+  const [dayIdx, setDayIdx] = useState(0);
+  const [pickFor, setPickFor] = useState<number | 'new' | null>(null);
+  const day = d.days[dayIdx];
+
+  const updItems = (fn: (items: PlanItem[]) => PlanItem[]) =>
+    setState((s) => ({ ...s, days: s.days.map((x, k) => (k === dayIdx ? { ...x, items: fn(x.items) } : x)) }));
+  const updItem = (k: number, p: Partial<PlanItem>) => updItems((its) => its.map((it, j) => (j === k ? { ...it, ...p } : it)));
+  const move = (k: number, dir: -1 | 1) => updItems((its) => {
+    const a = [...its]; const j = k + dir;
+    if (j < 0 || j >= a.length) return a;
+    [a[k], a[j]] = [a[j], a[k]]; return a;
+  });
+
+  return (
+    <div className="screen">
+      <button className="btn sm" onClick={onBack}><Icon name="back" size={16} /> Volver</button>
+      <h1 className="title" style={{ marginTop: 12 }}>Mi rutina</h1>
+      <div className="subtitle">Se hace en orden: {d.days.map((x) => x.name).join(' → ')}</div>
+
+      <div className="chips section">
+        {d.days.map((x, k) => <button key={x.id} className={`chip ${k === dayIdx ? 'on' : ''}`} onClick={() => setDayIdx(k)}>{x.name}</button>)}
+      </div>
+
+      <div className="stack section">
+        {day.items.map((it, k) => {
+          const ex = EX_BY_ID[it.exId];
+          return (
+            <div key={it.exId + k} className="card">
+              <div className="ex-row">
+                <Thumb ex={ex} />
+                <div className="grow"><div className="ex-name">{ex.name}</div><div className="tiny muted">{ex.mode === 'time' ? 'segundos' : ex.mode === 'power' ? 'potencia' : 'repeticiones'}{ex.perSide ? ' · por lado' : ''}</div></div>
+                <div className="row" style={{ gap: 4 }}>
+                  <button className="icon-btn" onClick={() => move(k, -1)}><Icon name="up" size={18} /></button>
+                  <button className="icon-btn" onClick={() => move(k, 1)}><Icon name="down" size={18} /></button>
+                </div>
+              </div>
+              <div className="row" style={{ marginTop: 10, gap: 6 }}>
+                <Mini label="Series" v={it.sets} onChange={(v) => updItem(k, { sets: Math.max(1, v) })} />
+                <Mini label={ex.mode === 'time' ? 'Seg mín' : 'Reps mín'} v={it.min} onChange={(v) => updItem(k, { min: v })} />
+                <Mini label={ex.mode === 'time' ? 'Seg máx' : 'Reps máx'} v={it.max} onChange={(v) => updItem(k, { max: v })} />
+                <Mini label="Desc. (s)" v={it.rest} onChange={(v) => updItem(k, { rest: v })} />
+              </div>
+              <div className="row" style={{ marginTop: 10 }}>
+                <button className="btn sm" onClick={() => setPickFor(k)}><Icon name="swap" size={16} /> Cambiar</button>
+                <button className="btn sm danger" onClick={() => confirm(`¿Quitar ${ex.name}?`) && updItems((its) => its.filter((_, j) => j !== k))}><Icon name="trash" size={16} /> Quitar</button>
+              </div>
+            </div>
+          );
+        })}
+        <button className="btn full" onClick={() => setPickFor('new')}><Icon name="plus" size={18} /> Añadir ejercicio</button>
+        <button className="btn ghost full muted" onClick={() => confirm('¿Volver a la rutina original? Tus entrenamientos guardados no se borran.') && setState((s) => ({ ...s, days: structuredClone(DEFAULT_DAYS) }))}>
+          Restaurar rutina original
+        </button>
+      </div>
+
+      <Sheet open={pickFor !== null} onClose={() => setPickFor(null)}>
+        <h2 style={{ fontSize: 20, marginBottom: 12 }}>Elige ejercicio</h2>
+        <div className="stack" style={{ gap: 8 }}>
+          {EXERCISES.map((ex) => (
+            <button key={ex.id} className="card tap" style={{ textAlign: 'left', padding: 10 }} onClick={() => {
+              if (pickFor === 'new') updItems((its) => [...its, { exId: ex.id, sets: 2, min: ex.mode === 'time' ? 30 : 8, max: ex.mode === 'time' ? 45 : 12, rest: 90 }]);
+              else if (typeof pickFor === 'number') updItem(pickFor, { exId: ex.id });
+              setPickFor(null);
+            }}>
+              <div className="ex-row"><Thumb ex={ex} /><div className="grow"><div className="ex-name">{ex.name}</div><div className="tiny muted">{ex.muscles.join(', ')}</div></div></div>
+            </button>
+          ))}
+        </div>
+      </Sheet>
+    </div>
+  );
+}
+
+function Mini({ label, v, onChange }: { label: string; v: number; onChange: (v: number) => void }) {
+  return (
+    <div className="grow">
+      <div className="tiny muted center">{label}</div>
+      <input inputMode="numeric" style={{ textAlign: 'center', padding: '8px 4px', fontWeight: 700 }} value={v} onChange={(e) => onChange(Number(e.target.value.replace(/\D/g, '')) || 0)} />
+    </div>
+  );
+}

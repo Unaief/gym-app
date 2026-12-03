@@ -1,0 +1,72 @@
+import { useSyncExternalStore } from 'react';
+import type { AppData } from './types';
+import { DEFAULT_DAYS } from './data/plan';
+
+const KEY = 'gym-app-v1';
+
+export const DEFAULT_DATA: AppData = {
+  version: 1,
+  days: DEFAULT_DAYS,
+  sessions: [],
+  weights: [],
+  activities: [],
+  protein: [],
+  exSettings: {},
+  settings: {
+    goal: 'recomp',
+    proteinPerKg: 1.6,
+    shakeGrams: 24,
+    rampWeeks: 2,
+    sound: true,
+    wakeLock: true,
+  },
+};
+
+function load(): AppData {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return structuredClone(DEFAULT_DATA);
+    const d = JSON.parse(raw) as AppData;
+    return { ...structuredClone(DEFAULT_DATA), ...d, settings: { ...DEFAULT_DATA.settings, ...d.settings } };
+  } catch {
+    return structuredClone(DEFAULT_DATA);
+  }
+}
+
+let state: AppData = load();
+const listeners = new Set<() => void>();
+
+export function getState() {
+  return state;
+}
+
+export function setState(fn: (d: AppData) => AppData) {
+  state = fn(state);
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch {
+    /* almacenamiento lleno o bloqueado */
+  }
+  listeners.forEach((l) => l());
+}
+
+export function replaceAll(d: AppData) {
+  setState(() => ({ ...structuredClone(DEFAULT_DATA), ...d, settings: { ...DEFAULT_DATA.settings, ...d.settings } }));
+}
+
+export function useData(): AppData {
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    () => state,
+  );
+}
+
+export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+
+// Pide al navegador que no borre los datos (iOS lo respeta en apps instaladas)
+if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
+  navigator.storage.persist().catch(() => {});
+}
