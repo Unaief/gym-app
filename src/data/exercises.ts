@@ -1,7 +1,8 @@
 import type { Exercise } from '../types';
+import { EXTRA, GROUP } from './extra';
 
 // Fotos: Free Exercise DB (dominio público, Unlicense) — github.com/yuhonas/free-exercise-db
-export const EXERCISES: Exercise[] = [
+const BASE: Exercise[] = [
   // ───────── INFERIOR A ─────────
   {
     id: 'box-jump', name: 'Salto al cajón', img: 'Front_Box_Jump', mode: 'power', increment: 0,
@@ -427,5 +428,7 @@ export const EXERCISES: Exercise[] = [
   { id: 'close-pulldown', name: 'Jalón agarre estrecho', img: 'Close-Grip_Front_Lat_Pulldown', mode: 'reps', increment: 5, equipment: 'Máquina de jalón', muscles: ['Dorsal', 'Bíceps'],
     steps: ['Agarre estrecho.', 'Baja la barra al pecho con los codos pegados.', 'Sube controlado.'], errors: ['Tirarte atrás.'], video: 'jalón agarre estrecho técnica' },
 ];
+
+export const EXERCISES: Exercise[] = [...BASE.map((e) => ({ ...e, group: e.group ?? GROUP[e.id] ?? 'Otros' })), ...EXTRA];
 
 export const EX_BY_ID: Record<string, Exercise> = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));

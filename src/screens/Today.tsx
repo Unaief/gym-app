@@ -38,7 +38,7 @@ export function Today({ onOpenWorkout }: { onOpenWorkout: () => void }) {
 
   const recentHard = d.activities.filter((a) => a.date >= addDays(t, -1) && a.intensity >= 2);
   const isLower = day.id.startsWith('I');
-  const legWarning = isLower && recentHard.some((a) => ['Monte', 'Pádel', 'Fútbol', 'Correr'].includes(a.type));
+  const legWarning = isLower && recentHard.length > 0;
 
   const go = () => {
     unlockAudio();
@@ -173,9 +173,13 @@ function AddActivity({ open, onClose }: { open: boolean; onClose: () => void }) 
   const [type, setType] = useState(ACTS[0]);
   const [minutes, setMinutes] = useState(ACTS[0].minutes);
   const [when, setWhen] = useState<'hoy' | 'ayer'>('hoy');
+  const [custom, setCustom] = useState('');
+  const isOther = type.type === 'Otro';
   const save = () => {
     const date = when === 'hoy' ? today() : addDays(today(), -1);
-    setState((s) => ({ ...s, activities: [...s.activities, { id: uid(), date, type: type.type, minutes, intensity: type.intensity }] }));
+    const name = isOther && custom.trim() ? custom.trim().charAt(0).toUpperCase() + custom.trim().slice(1) : type.type;
+    setState((s) => ({ ...s, activities: [...s.activities, { id: uid(), date, type: name, minutes, intensity: isOther ? 2 : type.intensity }] }));
+    setCustom('');
     onClose();
   };
   return (
@@ -188,6 +192,12 @@ function AddActivity({ open, onClose }: { open: boolean; onClose: () => void }) 
           </button>
         ))}
       </div>
+      {isOther && (
+        <div className="field" style={{ marginTop: 14 }}>
+          <label>¿Qué has hecho?</label>
+          <input value={custom} placeholder="Ej.: natación, escalada, tenis…" autoFocus onChange={(e) => setCustom(e.target.value)} />
+        </div>
+      )}
       <div className="field" style={{ marginTop: 14 }}>
         <label>Duración (minutos)</label>
         <input inputMode="numeric" value={minutes} onChange={(e) => setMinutes(Number(e.target.value.replace(/\D/g, '')) || 0)} />

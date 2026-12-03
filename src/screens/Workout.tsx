@@ -38,8 +38,8 @@ export function Workout({ onClose }: { onClose: () => void }) {
     <div className="app">
       <div className="wk-top">
         <div className="wk-top-in">
-          <button className="icon-btn" onClick={() => (idx == null ? onClose() : setIdx(null))} aria-label="Atrás">
-            <Icon name="back" />
+          <button className="btn sm" onClick={() => (idx == null ? onClose() : setIdx(null))} aria-label="Atrás">
+            <Icon name="back" size={18} /> {idx == null ? 'Salir' : 'Lista'}
           </button>
           <div className="grow">
             <div className="bold">{day.name}</div>
@@ -72,7 +72,7 @@ export function Workout({ onClose }: { onClose: () => void }) {
             <button className="btn primary big" style={{ marginTop: 8 }} onClick={() => setFinishing(true)}>Terminar entrenamiento</button>
           </div>
         ) : (
-          <ExerciseView key={idx} i={idx} onPrev={() => setIdx(Math.max(0, idx - 1))} onNext={() => (idx + 1 < s.entries.length ? setIdx(idx + 1) : setIdx(null))} />
+          <ExerciseView key={idx} i={idx} onBack={() => setIdx(null)} onPrev={() => setIdx(Math.max(0, idx - 1))} onNext={() => (idx + 1 < s.entries.length ? setIdx(idx + 1) : setIdx(null))} />
         )}
       </div>
 
@@ -81,7 +81,7 @@ export function Workout({ onClose }: { onClose: () => void }) {
   );
 }
 
-function ExerciseView({ i, onPrev, onNext }: { i: number; onPrev: () => void; onNext: () => void }) {
+function ExerciseView({ i, onPrev, onNext, onBack }: { i: number; onPrev: () => void; onNext: () => void; onBack: () => void }) {
   const d = useData();
   const s = d.active!;
   const entry = s.entries[i];
@@ -173,6 +173,23 @@ function ExerciseView({ i, onPrev, onNext }: { i: number; onPrev: () => void; on
         </div>
       </div>
 
+      {hist.length > 0 && (
+        <details open>
+          <summary>Tus últimas sesiones <Icon name="down" size={18} /></summary>
+          <div className="stack" style={{ gap: 6 }}>
+            {hist.slice(0, 6).map((h, k) => (
+              <div key={k} className="row between small">
+                <span className="muted">{relDay(h.date)}</span>
+                <span className="bold">
+                  {h.sets.map((x) => (showWeight ? `${String(x.weight ?? 0).replace('.', ',')}×${x.reps}` : `${x.reps}${ex.mode === 'time' ? 's' : ''}`)).join('  ·  ')}
+                </span>
+              </div>
+            ))}
+          </div>
+          {showWeight && <div className="tiny muted" style={{ marginTop: 6 }}>Formato: kg × repeticiones de cada serie.</div>}
+        </details>
+      )}
+
       {allDone && (
         <button className="btn primary big" onClick={onNext}>{isLastEx ? 'Ver resumen' : 'Siguiente ejercicio'} <Icon name="next" /></button>
       )}
@@ -182,6 +199,7 @@ function ExerciseView({ i, onPrev, onNext }: { i: number; onPrev: () => void; on
         <input value={entry.note ?? ''} placeholder="Ej.: molestia leve en rodilla, técnica mejor…" onChange={(e) => setEntryNote(i, e.target.value)} />
       </div>
       <MachineNote exId={ex.id} />
+      <button className="btn full" onClick={onBack}><Icon name="back" size={18} /> Volver a la lista de ejercicios</button>
 
       <Sheet open={info} onClose={() => setInfo(false)}>
         <h2 style={{ fontSize: 20, marginBottom: 12 }}>{ex.name}</h2>

@@ -3,6 +3,7 @@ export type Mode = 'reps' | 'time' | 'power';
 export interface Exercise {
   id: string;
   name: string;
+  group?: string;
   img?: string; // carpeta dentro de /ex
   equipment: string;
   muscles: string[];
@@ -92,7 +93,7 @@ export interface Settings {
 }
 
 export interface AppData {
-  version: 1;
+  version: number;
   days: Day[];
   sessions: Session[];
   active?: Session;

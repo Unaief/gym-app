@@ -156,3 +156,15 @@ details[open] summary { margin-bottom: 8px; }
 .hr { height: 1px; background: var(--line); margin: 10px 0; }
 .tul { font-variant-numeric: tabular-nums; }
 .toast { position: fixed; top: calc(var(--safe-t) + 12px); left: 50%; transform: translateX(-50%); background: var(--accent); color: var(--accent-ink); padding: 10px 16px; border-radius: 12px; font-weight: 700; z-index: 60; }
+
+.ph-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; width: 42px; height: 42px; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; display: flex; align-items: center; justify-content: center; }
+.ph-arrow.l { left: 8px; } .ph-arrow.r { right: 8px; }
+.ph-arrow:disabled { opacity: .2; }
+.ph-dots { position: absolute; right: 12px; bottom: 14px; z-index: 3; display: flex; gap: 6px; }
+.ph-dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.4); }
+.ph-dots i.on { background: var(--accent); }
+.sheet-head { position: sticky; top: -14px; z-index: 5; background: var(--bg2); margin: -14px -16px 8px; padding: 10px 16px 4px; display: flex; justify-content: center; }
+.sheet-head .grab { margin: 4px auto 8px; }
+.sheet-x { position: absolute; right: 12px; top: 8px; width: 36px; height: 36px; border-radius: 50%; background: var(--card2); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
+.search { margin-top: 12px; }
+a.btn { text-decoration: none; color: inherit; }

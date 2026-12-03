@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Exercise } from '../types';
 
 const BASE = import.meta.env.BASE_URL;
@@ -41,15 +41,12 @@ export function Thumb({ ex }: { ex: Exercise }) {
   return <img className="thumb" src={imgUrl(ex.img, 1)} alt="" loading="lazy" />;
 }
 
-/** Alterna posición inicial / final para que se vea el movimiento */
+/** Fotos por pasos: flechas o deslizar con el dedo */
 export function ExPhotos({ ex }: { ex: Exercise }) {
-  const [n, setN] = useState<0 | 1>(0);
-  const [auto, setAuto] = useState(true);
-  useEffect(() => {
-    if (!auto || !ex.img) return;
-    const id = setInterval(() => setN((x) => (x ? 0 : 1)), 1400);
-    return () => clearInterval(id);
-  }, [auto, ex.img]);
+  const [n, setN] = useState(0);
+  const touch = useRef<number | null>(null);
+  const total = 2;
+  useEffect(() => setN(0), [ex.id]);
   if (!ex.img) {
     return (
       <div className="photos">
@@ -60,12 +57,26 @@ export function ExPhotos({ ex }: { ex: Exercise }) {
       </div>
     );
   }
+  const go = (d: number) => setN((x) => Math.min(total - 1, Math.max(0, x + d)));
   return (
-    <button className="photos" style={{ width: '100%', display: 'block' }} onClick={() => { setAuto(false); setN((x) => (x ? 0 : 1)); }}>
-      <img src={imgUrl(ex.img, 0)} alt="Posición inicial" style={{ opacity: n === 0 ? 1 : 0 }} />
-      <img src={imgUrl(ex.img, 1)} alt="Posición final" style={{ opacity: n === 1 ? 1 : 0 }} />
-      <span className="pill lbl">{n === 0 ? '1 · Inicio' : '2 · Final'}{auto ? '' : ' · toca para cambiar'}</span>
-    </button>
+    <div
+      className="photos"
+      onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
+      onTouchEnd={(e) => {
+        if (touch.current == null) return;
+        const dx = e.changedTouches[0].clientX - touch.current;
+        if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
+        touch.current = null;
+      }}
+    >
+      {Array.from({ length: total }, (_, k) => (
+        <img key={k} src={imgUrl(ex.img!, k as 0 | 1)} alt={`Paso ${k + 1}`} style={{ opacity: n === k ? 1 : 0 }} draggable={false} />
+      ))}
+      <span className="pill lbl">Paso {n + 1} de {total} · {n === 0 ? 'inicio' : 'final'}</span>
+      <button className="ph-arrow l" onClick={() => go(-1)} disabled={n === 0} aria-label="Paso anterior"><Icon name="back" /></button>
+      <button className="ph-arrow r" onClick={() => go(1)} disabled={n === total - 1} aria-label="Paso siguiente"><Icon name="next" /></button>
+      <div className="ph-dots">{Array.from({ length: total }, (_, k) => <i key={k} className={k === n ? 'on' : ''} />)}</div>
+    </div>
   );
 }
 
@@ -74,7 +85,10 @@ export function Sheet({ open, onClose, children }: { open: boolean; onClose: () 
   return (
     <div className="sheet-bg" onClick={onClose}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="grab" />
+        <div className="sheet-head">
+          <div className="grab" />
+          <button className="sheet-x" onClick={onClose} aria-label="Cerrar"><Icon name="x" size={20} /></button>
+        </div>
         {children}
       </div>
     </div>

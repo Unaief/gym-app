@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { DEFAULT_DATA, getState, replaceAll, setState, useData } from '../store';
 import { EXERCISES, EX_BY_ID } from '../data/exercises';
+import { GROUPS } from '../data/extra';
+import type { Exercise } from '../types';
 import { DEFAULT_DAYS } from '../data/plan';
 import { today } from '../logic/dates';
 import { Icon, Sheet, Thumb } from '../components/ui';
@@ -21,14 +23,8 @@ export function More({ toast }: { toast: (t: string) => void }) {
       <div className="screen">
         <button className="btn sm" onClick={() => setView('menu')}><Icon name="back" size={16} /> Volver</button>
         <h1 className="title" style={{ marginTop: 12 }}>Ejercicios</h1>
-        <div className="subtitle">Toca uno para ver cómo se hace</div>
-        <div className="stack section">
-          {EXERCISES.map((ex) => (
-            <button key={ex.id} className="card tap" style={{ textAlign: 'left' }} onClick={() => setExOpen(ex.id)}>
-              <div className="ex-row"><Thumb ex={ex} /><div className="grow"><div className="ex-name">{ex.name}</div><div className="small muted">{ex.muscles.join(', ')}</div></div></div>
-            </button>
-          ))}
-        </div>
+        <div className="subtitle">{EXERCISES.length} ejercicios · toca uno para ver cómo se hace</div>
+        <ExerciseList onPick={(ex) => setExOpen(ex.id)} />
         <ExSettingsSheet exId={exOpen} onClose={() => setExOpen(null)} />
       </div>
     );
@@ -240,17 +236,11 @@ function RoutineEditor({ onBack }: { onBack: () => void }) {
 
       <Sheet open={pickFor !== null} onClose={() => setPickFor(null)}>
         <h2 style={{ fontSize: 20, marginBottom: 12 }}>Elige ejercicio</h2>
-        <div className="stack" style={{ gap: 8 }}>
-          {EXERCISES.map((ex) => (
-            <button key={ex.id} className="card tap" style={{ textAlign: 'left', padding: 10 }} onClick={() => {
-              if (pickFor === 'new') updItems((its) => [...its, { exId: ex.id, sets: 2, min: ex.mode === 'time' ? 30 : 8, max: ex.mode === 'time' ? 45 : 12, rest: 90 }]);
-              else if (typeof pickFor === 'number') updItem(pickFor, { exId: ex.id });
-              setPickFor(null);
-            }}>
-              <div className="ex-row"><Thumb ex={ex} /><div className="grow"><div className="ex-name">{ex.name}</div><div className="tiny muted">{ex.muscles.join(', ')}</div></div></div>
-            </button>
-          ))}
-        </div>
+        <ExerciseList compact onPick={(ex) => {
+          if (pickFor === 'new') updItems((its) => [...its, { exId: ex.id, sets: 2, min: ex.mode === 'time' ? 30 : ex.mode === 'power' ? 5 : 8, max: ex.mode === 'time' ? 45 : ex.mode === 'power' ? 5 : 12, rest: 90 }]);
+          else if (typeof pickFor === 'number') updItem(pickFor, { exId: ex.id });
+          setPickFor(null);
+        }} />
       </Sheet>
     </div>
   );
@@ -261,6 +251,30 @@ function Mini({ label, v, onChange }: { label: string; v: number; onChange: (v: 
     <div className="grow">
       <div className="tiny muted center">{label}</div>
       <input inputMode="numeric" style={{ textAlign: 'center', padding: '8px 4px', fontWeight: 700 }} value={v} onChange={(e) => onChange(Number(e.target.value.replace(/\D/g, '')) || 0)} />
+    </div>
+  );
+}
+
+function ExerciseList({ onPick, compact = false }: { onPick: (ex: Exercise) => void; compact?: boolean }) {
+  const [q, setQ] = useState('');
+  const [g, setG] = useState<string | null>(null);
+  const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const list = EXERCISES.filter((ex) => (!g || ex.group === g) && (!q || norm(ex.name + ' ' + ex.muscles.join(' ') + ' ' + ex.equipment).includes(norm(q))));
+  return (
+    <div>
+      <input className="search" placeholder="Buscar (ej.: pecho, polea, glúteo…)" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="chips" style={{ marginTop: 10 }}>
+        <button className={`chip ${!g ? 'on' : ''}`} onClick={() => setG(null)}>Todos</button>
+        {GROUPS.map((x) => <button key={x} className={`chip ${g === x ? 'on' : ''}`} onClick={() => setG(g === x ? null : x)}>{x}</button>)}
+      </div>
+      <div className="stack" style={{ marginTop: 12, gap: 8 }}>
+        {list.length === 0 && <p className="muted center small">Nada con ese nombre.</p>}
+        {list.map((ex) => (
+          <button key={ex.id} className="card tap" style={{ textAlign: 'left', padding: compact ? 10 : 14 }} onClick={() => onPick(ex)}>
+            <div className="ex-row"><Thumb ex={ex} /><div className="grow"><div className="ex-name">{ex.name}</div><div className="tiny muted">{ex.group} · {ex.muscles.join(', ')}</div></div></div>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

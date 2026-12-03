@@ -5,7 +5,7 @@ import { DEFAULT_DAYS } from './data/plan';
 const KEY = 'gym-app-v1';
 
 export const DEFAULT_DATA: AppData = {
-  version: 1,
+  version: 2,
   days: DEFAULT_DAYS,
   sessions: [],
   weights: [],
@@ -16,7 +16,7 @@ export const DEFAULT_DATA: AppData = {
     goal: 'recomp',
     proteinPerKg: 1.6,
     shakeGrams: 24,
-    rampWeeks: 2,
+    rampWeeks: 0,
     sound: true,
     wakeLock: true,
   },
@@ -27,7 +27,13 @@ function load(): AppData {
     const raw = localStorage.getItem(KEY);
     if (!raw) return structuredClone(DEFAULT_DATA);
     const d = JSON.parse(raw) as AppData;
-    return { ...structuredClone(DEFAULT_DATA), ...d, settings: { ...DEFAULT_DATA.settings, ...d.settings } };
+    const out = { ...structuredClone(DEFAULT_DATA), ...d, settings: { ...DEFAULT_DATA.settings, ...d.settings } };
+    if ((d.version ?? 1) < 2) {
+      // v2: sin semanas de reenganche por defecto
+      out.settings.rampWeeks = 0;
+      out.version = 2;
+    }
+    return out;
   } catch {
     return structuredClone(DEFAULT_DATA);
   }
