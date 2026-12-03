@@ -84,7 +84,6 @@ function NewRoutine({ open, onClose, onCreated }: { open: boolean; onClose: () =
             ))}
           </div>
           <p className="tiny muted" style={{ marginTop: 10 }}>Se crea una copia: puedes cambiar lo que quieras después.</p>
-          <button className="btn ghost full muted small" style={{ marginTop: 6 }} onClick={() => { const id = createRoutine('Mi rutina', DEFAULT_DAYS); close(); onCreated(id); }}>Recuperar mi rutina de pádel y monte</button>
         </>
       ) : (
         <>

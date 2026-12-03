@@ -221,7 +221,7 @@ describe('migración a varias rutinas', () => {
 describe('plantillas', () => {
   it('todos los ejercicios de las plantillas existen', async () => {
     const { TEMPLATES } = await import('../data/templates');
-    expect(TEMPLATES).toHaveLength(3);
+    expect(TEMPLATES).toHaveLength(4);
     for (const t of TEMPLATES) for (const day of t.days) for (const i of day.items) expect(EX_BY_ID[i.exId], i.exId).toBeTruthy();
   });
 });

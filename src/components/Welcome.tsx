@@ -1,7 +1,6 @@
 import { setState, useData } from '../store';
 import { TEMPLATES } from '../data/templates';
 import { createRoutine, emptyDays } from '../actions';
-import { DEFAULT_DAYS } from '../data/plan';
 import { Sheet } from './ui';
 
 /** Primera vez que alguien abre la app: elige con qué rutina empezar */
@@ -28,7 +27,6 @@ export function Welcome({ onCustom }: { onCustom: () => void }) {
           </button>
         ))}
         <button className="btn full" onClick={() => { finish(createRoutine('Mi rutina', emptyDays(3), true)); onCustom(); }}>Crear la mía desde cero</button>
-        <button className="btn ghost full muted small" onClick={() => finish(createRoutine('Mi rutina', DEFAULT_DAYS, true))}>Recuperar mi rutina de pádel y monte</button>
       </div>
     </Sheet>
   );

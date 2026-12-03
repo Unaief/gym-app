@@ -1,4 +1,5 @@
 import type { Day, PlanItem } from '../types';
+import { DEFAULT_DAYS } from './plan';
 
 const it = (exId: string, sets: number, min: number, max: number, rest: number): PlanItem => ({ exId, sets, min, max, rest });
 
@@ -74,5 +75,13 @@ export const TEMPLATES: Template[] = [
         it('lying-leg-curl', 2, 10, 15, 90), it('standing-calf', 3, 10, 15, 60), it('hanging-raise', 2, 8, 12, 60),
       ] },
     ],
+  },
+  {
+    id: 'padel-monte',
+    name: 'Fuerza para pádel y monte',
+    perWeek: '4 días por semana',
+    level: 'Muy específica',
+    description: 'Muy específica: pensada para pádel y monte. Tren inferior/superior con saltos, lanzamientos, rotación de tronco y prevención de hombro.',
+    days: DEFAULT_DAYS,
   },
 ];
