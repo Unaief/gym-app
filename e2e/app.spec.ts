@@ -24,7 +24,8 @@ test('entrenamiento completo: calentamiento, series, descanso, tiempo restante y
   await expect(page.locator('.remaining')).toContainText('min restantes');
   await page.locator('.card.tap', { hasText: 'Sentadilla con barra' }).click();
 
-  // primera vez: sin peso sugerido → no hay calentamiento hasta poner peso
+  // primera vez: sin peso sugerido → el calentamiento pide el peso
+  await expect(page.locator('details.warmup')).toContainText('Escribe el peso de la serie 1');
   const rows = page.locator('.set-row');
   await rows.nth(0).locator('input').nth(0).fill('80');
   await expect(page.locator('details.warmup')).toContainText('Barra sola');

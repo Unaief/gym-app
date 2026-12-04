@@ -91,10 +91,10 @@ export function ExerciseView({ i, onPrev, onNext, onBack }: { i: number; onPrev:
         {plateInfo && <p className="small" style={{ marginTop: 4 }}>🏋️ Discos por lado: <b>{plateInfo}</b> <span className="muted">(barra {d.settings.barKg} kg)</span></p>}
       </div>
 
-      {needsWarmup(ex, item) && workW ? (
-        <WarmupCard ex={ex} work={workW} barKg={d.settings.barKg} plates={d.settings.plates}
+      {needsWarmup(ex, item) && (
+        <WarmupCard ex={ex} work={workW ?? null} barKg={d.settings.barKg} plates={d.settings.plates}
           increment={cfg.increment ?? ex.increment} startOpen={noneDone} />
-      ) : null}
+      )}
 
       {ex.mode !== 'power' && (
         <SetTimer ex={ex} target={ex.mode === 'time' ? sg.target : null} onStop={(sec) => {
