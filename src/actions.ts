@@ -3,15 +3,13 @@ import { EX_BY_ID } from './data/exercises';
 import { historyFor, roundTo, suggest, fmtKg, type Suggestion } from './logic/progression';
 import { deloadEnd, isDeloading } from './logic/deload';
 import { planItemFor } from './logic/session';
+import { pendingDays } from './logic/planner';
 import { addDays, today } from './logic/dates';
 import type { AppData, Day, PlanItem, Session, SetLog } from './types';
 
+/** Día que toca por rotación (el primero pendiente de la vuelta actual) */
 export function nextDayId(d: AppData): string {
-  const done = [...d.sessions].sort((a, b) => b.startedAt - a.startedAt);
-  const ids = d.days.map((x) => x.id);
-  if (!done.length) return ids[0];
-  const i = ids.indexOf(done[0].dayId);
-  return ids[(i + 1) % ids.length] ?? ids[0];
+  return pendingDays(d)[0] ?? d.days[0]?.id;
 }
 
 export function isRamp(d: AppData, date = today()): boolean {

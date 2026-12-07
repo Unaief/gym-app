@@ -59,6 +59,12 @@ export function relDay(s: string, ref = today()): string {
   const n = daysBetween(s, ref);
   if (n === 0) return 'hoy';
   if (n === 1) return 'ayer';
-  if (n < 7) return `hace ${n} días`;
+  if (n === -1) return 'mañana';
+  if (n === -2) return 'pasado mañana';
+  if (n < 0 && n > -7) return `el ${DIAS[parseISO(s).getDay()]}`;
+  if (n > 0 && n < 7) return `hace ${n} días`;
   return fmtShort(s);
 }
+
+export const DIAS_CORTOS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+export const dayShort = (s: string) => DIAS_CORTOS[parseISO(s).getDay()];

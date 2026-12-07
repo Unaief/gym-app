@@ -159,3 +159,58 @@ test('herramientas: cronómetro y calculadora de discos', async ({ page }) => {
   await page.waitForTimeout(1200);
   await expect(page.getByRole('button', { name: 'Vuelta' })).toBeVisible();
 });
+
+const iso = (days: number) => {
+  const x = new Date();
+  x.setDate(x.getDate() + days);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+};
+
+test('partido mañana: avisa, cambia el orden con un toque y no pierde el día de pierna', async ({ page }) => {
+  await openWith(page, { ...UNAI_V2, activities: [{ id: 'p', date: iso(1), type: 'Pádel', minutes: 90, intensity: 2, match: true }] });
+  const hero = page.locator('.card.hero');
+  await expect(hero).toContainText('Inferior A');
+  await expect(page.locator('.plan-card.avoid')).toContainText('Mañana tienes partido de pádel');
+  await page.getByRole('button', { name: /Hacer Superior A hoy/ }).click();
+  await expect(hero).toContainText('Superior A');
+  await expect(page.getByText('Inferior A queda pendiente')).toBeVisible();
+
+  await page.getByText('Empezar entrenamiento').click();
+  await page.locator('.card.tap', { hasText: 'Press de banca' }).click();
+  const row = page.locator('.set-row').first();
+  await row.locator('input').nth(0).fill('50');
+  await row.locator('input').nth(1).fill('8');
+  await row.locator('.done-btn').click();
+  await page.getByText('Saltar').click();
+  await page.getByRole('button', { name: 'Terminar', exact: true }).click();
+  await page.getByText('Guardar entrenamiento').click();
+  await page.getByRole('button', { name: 'Hecho' }).click();
+  // la rotación sigue: el día de pierna sigue pendiente
+  await expect(page.locator('.card.hero')).toContainText('Inferior A');
+  await expect(page.getByText('Hoy ya has entrenado')).toBeVisible();
+});
+
+test('planear un partido para mañana desde Añadir', async ({ page }) => {
+  await openWith(page, UNAI_V2);
+  await page.locator('.section', { hasText: 'Deportes y actividad' }).getByRole('button', { name: 'Añadir' }).click();
+  await page.locator('.sheet .seg button', { hasText: 'Mañana' }).first().click();
+  await page.locator('.sheet .seg button', { hasText: 'Noche' }).click();
+  await page.locator('.sheet').getByText('Es un partido o una competición').click();
+  await expect(page.locator('.sheet h2')).toHaveText('Planear actividad');
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  const prox = page.locator('.section', { hasText: 'Deportes y actividad' });
+  await expect(prox).toContainText('PRÓXIMOS');
+  await expect(prox).toContainText('Partido');
+  await expect(prox).toContainText('mañana por la noche');
+  await expect(page.locator('.plan-card.avoid')).toBeVisible();
+});
+
+test('semana: propone tantos días como el objetivo y ninguno el día del partido', async ({ page }) => {
+  await openWith(page, { ...UNAI_V2, activities: [{ id: 'p', date: iso(7), type: 'Pádel', minutes: 90, intensity: 2, match: true }] });
+  const week = page.locator('.week');
+  await week.getByRole('button', { name: 'Semana que viene' }).click();
+  await week.locator('.seg button', { hasText: '3' }).click();
+  await expect(week.locator('.week-row', { hasText: 'propuesto' })).toHaveCount(3);
+  const matchRow = week.locator('.week-row', { hasText: 'partido' });
+  await expect(matchRow).not.toContainText('propuesto');
+});

@@ -16,7 +16,8 @@ App de entrenamiento de fuerza para el móvil (PWA): rutina de 4 días tren supe
 - **Reenganche:** las 2 primeras semanas, máximo 2 series y 2-3 reps en reserva.
 - **Progreso:** series por músculo a la semana, gráficas de peso y fuerza estimada (1RM) por ejercicio e historial.
 - **Cuerpo:** peso diario con media de 7 días y consejo según tu objetivo; proteína del día con batidos y comidas; calculadora de proteína.
-- **Actividades:** pádel, monte… y aviso si llegas cansado a un día de pierna.
+- **Deportes y planificación:** apunta pádel, monte… hechos o planeados (mañana, pasado o cualquier día), si es partido y a qué hora. La app te avisa si no conviene hacer pierna (por ejemplo, la víspera de un partido) y te deja cambiar el orden de la rutina con un toque sin perder ningún día.
+- **Tu semana:** de lunes a domingo, con lo que has hecho, tus deportes y qué día de la rutina encaja mejor en cada hueco según tu objetivo de días por semana.
 - **Récords personales** y resumen al terminar cada entrenamiento.
 - **Calculadora de discos** (también dentro de cada ejercicio con barra).
 - **Descarga automática:** si te estancas varias semanas, propone una semana suave.

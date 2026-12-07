@@ -70,12 +70,16 @@ export interface WeightLog {
   kg: number;
 }
 
+export type Slot = 'morning' | 'afternoon' | 'evening';
+
 export interface Activity {
   id: string;
   date: string;
   type: string;
   minutes: number;
   intensity: 1 | 2 | 3;
+  match?: boolean; // partido o competición (exigente)
+  slot?: Slot; // parte del día
 }
 
 export interface ProteinLog {
@@ -104,6 +108,7 @@ export interface Settings {
   barKg: number;
   plates: number[];
   restWarn: number; // segundos de aviso antes de acabar el descanso (0 = sin aviso)
+  gymDaysPerWeek: number; // objetivo de días de gimnasio por semana
 }
 
 export interface AppData {

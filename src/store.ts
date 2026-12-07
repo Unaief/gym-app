@@ -26,6 +26,7 @@ export const DEFAULT_DATA: AppData = {
     barKg: 20,
     plates: [25, 20, 15, 10, 5, 2.5, 1.25],
     restWarn: 10,
+    gymDaysPerWeek: 4,
   },
 };
 

@@ -38,11 +38,15 @@ export function buildReport(d: AppData, weeks: number | null, question: string):
     const feel = sessions.filter((s) => s.feeling);
     if (feel.length) L.push(`- Sensación media al terminar: ${n(feel.reduce((a, s) => a + (s.feeling ?? 0), 0) / feel.length)}/5.`);
   }
-  const acts = d.activities.filter((a) => a.date >= from);
+  const acts = d.activities.filter((a) => a.date >= from && a.date <= t);
   if (acts.length) {
     const by = new Map<string, { c: number; m: number }>();
     acts.forEach((a) => { const x = by.get(a.type) ?? { c: 0, m: 0 }; by.set(a.type, { c: x.c + 1, m: x.m + a.minutes }); });
     L.push(`- Otros deportes: ${[...by.entries()].map(([k, v]) => `${k} ${v.c} veces (${v.m} min)`).join(', ')}.`);
+  }
+  const planned = d.activities.filter((a) => a.date > t).sort((a, b) => (a.date < b.date ? -1 : 1));
+  if (planned.length) {
+    L.push(`- Próximos planes: ${planned.slice(0, 6).map((a) => `${a.type}${a.match ? ' (partido)' : ''} el ${fmtShort(a.date)}`).join(', ')}.`);
   }
   L.push('');
 

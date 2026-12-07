@@ -8,6 +8,8 @@ permissions:
 concurrency:
   group: publicar
   cancel-in-progress: true
+env:
+  TZ: Europe/Madrid
 jobs:
   deploy:
     runs-on: ubuntu-latest

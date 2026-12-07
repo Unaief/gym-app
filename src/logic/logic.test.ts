@@ -299,3 +299,93 @@ describe('series por músculo', () => {
     expect(tips.some((t) => t.text.includes('Empujas'))).toBe(true);
   });
 });
+
+import { adviseDay, dayKind, legLoad, pendingDays, planToday, planWeek, upcomingSequence } from './planner';
+import { TEMPLATES } from '../data/templates';
+const TEMPLATES_FB_A = TEMPLATES[0].days[0];
+import type { Activity, AppData } from '../types';
+
+describe('planificación con deportes', () => {
+  const base = (): AppData => ({ ...structuredClone(DEFAULT_DATA), days: structuredClone(DEFAULT_DAYS) });
+  const act = (date: string, type: string, extra: Partial<Activity> = {}): Activity =>
+    ({ id: date + type, date, type, minutes: 90, intensity: 2, ...extra });
+  const done = (date: string, dayId: string, t: number): Session => ({ id: dayId + t, dayId, date, startedAt: t, entries: [] });
+
+  it('reconoce días de pierna, torso y cuerpo completo', () => {
+    expect(DEFAULT_DAYS.map(dayKind)).toEqual(['lower', 'upper', 'lower', 'upper']);
+    expect(dayKind(TEMPLATES_FB_A)).toBe('full');
+  });
+
+  it('carga de piernas: partido y salidas largas pesan más', () => {
+    expect(legLoad(act('x', 'Pádel'))).toBe(2);
+    expect(legLoad(act('x', 'Pádel', { match: true }))).toBe(3);
+    expect(legLoad(act('x', 'Monte'))).toBe(3);
+    expect(legLoad(act('x', 'Bici', { minutes: 180 }))).toBe(3);
+  });
+
+  it('rotación: si haces un día antes de tiempo no se salta el pendiente', () => {
+    const d = base();
+    d.sessions = [done('2026-12-01', 'IA', 1), done('2026-12-02', 'SA', 2), done('2026-12-04', 'SB', 3)];
+    expect(pendingDays(d)).toEqual(['IB']);
+    d.sessions.push(done('2026-12-05', 'IB', 4));
+    expect(pendingDays(d)).toEqual(['IA', 'SA', 'IB', 'SB']); // vuelta completa → empieza otra
+    expect(upcomingSequence(d, 6)).toEqual(['IA', 'SA', 'IB', 'SB', 'IA', 'SA']);
+  });
+
+  it('partido de pádel mañana y hoy toca pierna → evita y propone torso', () => {
+    const d = base();
+    d.sessions = [done('2026-12-06', 'SB', 1)]; // toca IA (pendientes: IA, SA, IB)
+    d.activities = [act('2026-12-08', 'Pádel', { match: true })];
+    const p = planToday(d, '2026-12-07')!;
+    expect(p.dayId).toBe('IA');
+    expect(p.advice.level).toBe('avoid');
+    expect(p.advice.reasons[0]).toContain('partido de pádel');
+    expect(p.alt?.dayId).toBe('SA');
+    expect(p.alt?.advice.level).toBe('ok');
+  });
+
+  it('pádel normal mañana → precaución, no prohibido', () => {
+    const d = base();
+    d.activities = [act('2026-12-08', 'Pádel')];
+    expect(adviseDay(d, 'IA', '2026-12-07').level).toBe('caution');
+    expect(adviseDay(d, 'SA', '2026-12-07').level).toBe('ok');
+  });
+
+  it('monte ayer → precaución en pierna', () => {
+    const d = base();
+    d.activities = [act('2026-12-06', 'Monte', { minutes: 240 })];
+    expect(adviseDay(d, 'IB', '2026-12-07').level).toBe('caution');
+  });
+
+  it('partido pasado mañana → buen momento para pierna', () => {
+    const d = base();
+    d.activities = [act('2026-12-09', 'Pádel', { match: true })];
+    expect(adviseDay(d, 'IA', '2026-12-07').good).toContain('48 h');
+  });
+
+  it('sin deportes no hay alternativa', () => {
+    const p = planToday(base(), '2026-12-07')!;
+    expect(p.advice.level).toBe('ok');
+    expect(p.alt).toBeUndefined();
+  });
+
+  it('semana: reparte 4 días, evita el día del partido y no pone pierna la víspera', () => {
+    const d = base();
+    d.activities = [act('2026-12-10', 'Pádel', { match: true })]; // jueves
+    const { cells, used } = planWeek(d, '2026-12-07', upcomingSequence(d, 4), '2026-12-07');
+    expect(used).toBe(4);
+    const props = cells.filter((c) => c.proposal);
+    expect(props).toHaveLength(4);
+    expect(props.some((c) => c.date === '2026-12-10')).toBe(false); // no gimnasio el día del partido
+    const eve = cells.find((c) => c.date === '2026-12-09')!;
+    if (eve.proposal) expect(eve.proposal.kind).not.toBe('lower'); // la víspera nada de pierna
+    expect(props.every((c) => c.proposal!.level !== 'avoid')).toBe(true);
+  });
+
+  it('semana: cuenta los entrenamientos ya hechos', () => {
+    const d = base();
+    d.sessions = [done('2026-12-07', 'IA', 1), done('2026-12-08', 'SA', 2)];
+    const { used } = planWeek(d, '2026-12-07', upcomingSequence(d, 4), '2026-12-09');
+    expect(used).toBe(2);
+  });
+});
