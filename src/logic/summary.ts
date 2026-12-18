@@ -1,6 +1,7 @@
 import type { AppData, Session } from '../types';
 import { EX_BY_ID } from '../data/exercises';
 import { recordsIn } from './records';
+import { totalLoad } from './load';
 
 export interface Summary {
   dayName: string;
@@ -17,7 +18,7 @@ export function buildSummary(d: AppData, s: Session, now = Date.now()): Summary 
   for (const e of s.entries) for (const x of e.sets) if (x.done) {
     sets++;
     const ex = EX_BY_ID[e.exId];
-    if (ex?.mode === 'reps') volume += (x.weight ?? 0) * (x.reps ?? 0) * (ex.perSide ? 2 : 1);
+    if (ex?.mode === 'reps') volume += totalLoad(ex, x.weight) * (x.reps ?? 0) * (ex.perSide ? 2 : 1);
   }
   return {
     dayName: s.dayName ?? d.days.find((x) => x.id === s.dayId)?.name ?? 'Entrenamiento',

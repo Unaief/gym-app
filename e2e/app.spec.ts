@@ -211,6 +211,64 @@ test('semana: propone tantos días como el objetivo y ninguno el día del partid
   await week.getByRole('button', { name: 'Semana que viene' }).click();
   await week.locator('.seg button', { hasText: '3' }).click();
   await expect(week.locator('.week-row', { hasText: 'propuesto' })).toHaveCount(3);
-  const matchRow = week.locator('.week-row', { hasText: 'partido' });
+  const matchRow = week.locator('.week-row', { hasText: 'Pádel · partido' }); // otras filas pueden mencionar "partido" en el motivo
   await expect(matchRow).not.toContainText('propuesto');
+});
+
+test('mancuernas: se apunta el peso de cada una y cuenta el total', async ({ page }) => {
+  const past = {
+    id: 's-sb', dayId: 'SB', dayName: 'Superior B', date: '2026-12-11', startedAt: Date.parse('2026-12-11'), endedAt: Date.parse('2026-12-11') + 3600_000,
+    entries: [{ exId: 'incline-db', sets: [{ weight: 14, reps: 10, done: true }, { weight: 14, reps: 10, done: true }, { weight: 14, reps: 10, done: true }] }],
+  };
+  await openWith(page, { ...UNAI_V2, sessions: [past] });
+  await page.locator('.chip', { hasText: 'Superior B' }).click();
+  await expect(page.locator('.ex-row', { hasText: 'Press inclinado con mancuernas' })).toContainText('14 kg c/u');
+  await page.getByText('Empezar entrenamiento').click();
+  await page.locator('.card.tap', { hasText: 'Press inclinado con mancuernas' }).click();
+  await expect(page.locator('.set-grid.head')).toContainText('Kg c/u');
+  await expect(page.locator('.sug')).toContainText('Mantén 14 kg c/u');
+  await expect(page.locator('.sug')).toContainText('Tu récord: 14 kg c/u × 10');
+  const rows = page.locator('.set-row');
+  await rows.nth(0).locator('input').nth(0).fill('15');
+  await expect(page.getByTestId('pair-hint')).toContainText('30 kg en total (15 + 15)');
+  for (let k = 0; k < await rows.count(); k++) {
+    await rows.nth(k).locator('input').nth(1).fill('10');
+    await rows.nth(k).locator('.done-btn').click();
+  }
+  await page.getByText('Saltar').click();
+  await page.getByRole('button', { name: 'Terminar', exact: true }).click();
+  await page.getByText('Guardar entrenamiento').click();
+  await expect(page.locator('.sheet')).toContainText('15 kg c/u × 10'); // récord
+  await expect(page.locator('.sheet')).toContainText('900 kg'); // 15 × 2 × 10 × 3
+});
+
+test('descanso: aviso antes de acabar con pitido y barra naranja', async ({ page }) => {
+  // cuenta los pitidos que se programan (frecuencia de cada oscilador)
+  await page.addInitScript(() => {
+    (window as any).__beeps = [];
+    const C = (window as any).AudioContext;
+    const orig = C.prototype.createOscillator;
+    C.prototype.createOscillator = function () {
+      const o = orig.call(this);
+      const start = o.start.bind(o);
+      o.start = (t?: number) => { (window as any).__beeps.push(o.frequency.value); start(t); };
+      return o;
+    };
+  });
+  await openWith(page, { ...UNAI_V2, settings: { rampWeeks: 0, restWarn: 20 } });
+  await page.getByText('Empezar entrenamiento').click();
+  await page.locator('.card.tap', { hasText: 'Peso muerto rumano' }).click();
+  const row = page.locator('.set-row').nth(0);
+  await row.locator('input').nth(0).fill('60');
+  await row.locator('input').nth(1).fill('8');
+  await row.locator('.done-btn').click();
+  const rest = page.getByTestId('rest');
+  await expect(rest).toBeVisible();
+  await expect(rest).not.toHaveClass(/soon/);
+  // 150 s de descanso → bajamos a ~30 s y esperamos a que queden 20
+  for (let k = 0; k < 8; k++) await rest.getByText('−15').click();
+  await expect(rest).not.toHaveClass(/soon/);
+  await expect(rest).toHaveClass(/soon/, { timeout: 15_000 });
+  await expect(rest).toContainText('¡PREPÁRATE!');
+  await expect.poll(() => page.evaluate(() => (window as any).__beeps.filter((f: number) => f === 660).length)).toBe(3);
 });

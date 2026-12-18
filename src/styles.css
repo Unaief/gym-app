@@ -116,6 +116,8 @@ h1, h2, h3, p { margin: 0; }
 
 /* Descanso */
 .rest { position: fixed; left: 10px; right: 10px; bottom: calc(10px + var(--safe-b)); z-index: 40; max-width: 540px; margin: 0 auto; background: #20270f; border: 1px solid #4b5f17; border-radius: 20px; padding: 12px 14px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+.rest.soon { background: #3a2a0c; border-color: var(--warn); animation: restPulse 1s ease-in-out infinite; }
+@keyframes restPulse { 50% { box-shadow: 0 0 0 4px rgba(245,165,36,.35), 0 10px 40px rgba(0,0,0,.5); } }
 .rest .time { font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .bar { height: 6px; border-radius: 6px; background: rgba(255,255,255,.1); overflow: hidden; }
 .bar > i { display: block; height: 100%; background: var(--accent); border-radius: 6px; transition: width .25s linear; }

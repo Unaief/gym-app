@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useData } from '../store';
 import { EX_BY_ID } from '../data/exercises';
-import { bestOf, e1rm, fmtKg, historyFor } from '../logic/progression';
+import { bestOf, e1rm, historyFor } from '../logic/progression';
+import { fmtLoad, isPair, totalLoad } from '../logic/load';
 import { fmtDuration, fmtLong, weekStart, addDays, today } from '../logic/dates';
 import { Icon, LineChart, Sheet, Thumb } from '../components/ui';
 import { ExerciseInfo } from '../components/ExerciseInfo';
@@ -72,10 +73,10 @@ export function Progress() {
                   <div className="grow">
                     <div className="ex-name">{ex.name}</div>
                     <div className="small muted">
-                      {!h.length ? 'Sin registros todavía' : ex.mode === 'reps' ? `${fmtKg(b!.weight)} × ${b!.reps} · ${h.length} sesiones` : `${b!.reps} ${ex.mode === 'time' ? 's' : 'reps'} · ${h.length} sesiones`}
+                      {!h.length ? 'Sin registros todavía' : ex.mode === 'reps' ? `${fmtLoad(ex, b!.weight)} × ${b!.reps} · ${h.length} sesiones` : `${b!.reps} ${ex.mode === 'time' ? 's' : 'reps'} · ${h.length} sesiones`}
                     </div>
                   </div>
-                  {diff > 0 && <span className="pill good">+{String(diff).replace('.', ',')} kg</span>}
+                  {diff > 0 && <span className="pill good">+{String(diff).replace('.', ',')} kg{isPair(ex) ? ' c/u' : ''}</span>}
                 </div>
               </button>
             );
@@ -99,7 +100,7 @@ export function Progress() {
                     const done = e.sets.filter((x) => x.done);
                     return (
                       <div key={e.exId} className="small">
-                        <b>{ex?.name}</b>: {done.map((x) => (ex?.mode === 'reps' && x.weight != null ? `${String(x.weight).replace('.', ',')}×${x.reps}` : `${x.reps}${ex?.mode === 'time' ? 's' : ''}`)).join(', ')}
+                        <b>{ex?.name}</b>{isPair(ex) ? <span className="muted"> (kg c/u)</span> : null}: {done.map((x) => (ex?.mode === 'reps' && x.weight != null ? `${String(x.weight).replace('.', ',')}×${x.reps}` : `${x.reps}${ex?.mode === 'time' ? 's' : ''}`)).join(', ')}
                         {e.note ? <span className="muted"> — {e.note}</span> : null}
                       </div>
                     );
@@ -128,7 +129,7 @@ function ExerciseSheet({ exId, onClose }: { exId: string | null; onClose: () => 
   const h = historyFor(d.sessions, exId);
   const pts = [...h].reverse().map((e) => {
     const b = bestOf(e.sets);
-    const y = ex.mode !== 'reps' ? Math.max(...e.sets.map((s) => s.reps ?? 0)) : metric === 'peso' ? b.weight : Math.round(Math.max(...e.sets.map((s) => e1rm(s.weight ?? 0, s.reps ?? 0))) * 10) / 10;
+    const y = ex.mode !== 'reps' ? Math.max(...e.sets.map((s) => s.reps ?? 0)) : metric === 'peso' ? b.weight : Math.round(Math.max(...e.sets.map((s) => e1rm(totalLoad(ex, s.weight), s.reps ?? 0))) * 10) / 10;
     return { x: e.date, y };
   });
   return (
@@ -136,13 +137,14 @@ function ExerciseSheet({ exId, onClose }: { exId: string | null; onClose: () => 
       <h2 style={{ fontSize: 20 }}>{ex.name}</h2>
       {ex.mode === 'reps' && (
         <div className="seg" style={{ marginTop: 12 }}>
-          <button className={metric === 'peso' ? 'on' : ''} onClick={() => setMetric('peso')}>Peso</button>
+          <button className={metric === 'peso' ? 'on' : ''} onClick={() => setMetric('peso')}>{isPair(ex) ? 'Peso c/u' : 'Peso'}</button>
           <button className={metric === 'e1rm' ? 'on' : ''} onClick={() => setMetric('e1rm')}>Fuerza estimada (1RM)</button>
         </div>
       )}
       <div className="card" style={{ marginTop: 12 }}>
         <LineChart series={[pts]} unit={ex.mode === 'reps' ? 'kg' : ex.mode === 'time' ? 's' : 'reps'} />
       </div>
+      {ex.mode === 'reps' && isPair(ex) && <p className="tiny muted" style={{ marginTop: 6 }}>{metric === 'peso' ? 'Peso de cada mancuerna.' : 'Calculado con el total de las dos mancuernas.'}</p>}
       {metric === 'e1rm' && ex.mode === 'reps' && <p className="tiny muted" style={{ marginTop: 6 }}>1RM estimado = el peso que podrías levantar 1 vez, calculado con peso y reps. Sirve para comparar sesiones aunque cambies de reps.</p>}
       <div className="section-h" style={{ marginTop: 16 }}>Sesiones</div>
       <div className="stack" style={{ gap: 6 }}>

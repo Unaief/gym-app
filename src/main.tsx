@@ -4,9 +4,11 @@ import App from './App';
 import './styles.css';
 import { initCloud } from './cloud';
 import { initUpdater } from './updater';
+import { installAudioUnlock } from './sound';
 
 initCloud();
 initUpdater();
+installAudioUnlock();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

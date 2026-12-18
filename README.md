@@ -12,6 +12,7 @@ App de entrenamiento de fuerza para el móvil (PWA): rutina de 4 días tren supe
 ## Qué hace
 - **Hoy:** te dice qué día toca (Inferior A → Superior A → Inferior B → Superior B) con el peso recomendado para cada ejercicio.
 - **Entrenamiento:** calentamiento automático en los ejercicios principales, cambiar un ejercicio solo para hoy, tiempo restante estimado, fotos de cada ejercicio (inicio y final), pasos en español, vídeo, apuntar peso y reps, descanso automático con aviso sonoro, cronómetro para planchas y tiempo bajo tensión.
+- **Mancuernas:** en los ejercicios con dos mancuernas (press inclinado, curl, press militar, búlgaras…) apuntas el peso de **cada** mancuerna (15) y la app cuenta el total (30) para los kilos movidos, la fuerza estimada, el informe para Claude y el Excel.
 - **Progresión (doble progresión):** cuando haces el máximo de reps en todas las series, sube el peso; si dos sesiones seguidas no llegas al mínimo, lo baja.
 - **Reenganche:** las 2 primeras semanas, máximo 2 series y 2-3 reps en reserva.
 - **Progreso:** series por músculo a la semana, gráficas de peso y fuerza estimada (1RM) por ejercicio e historial.
@@ -24,7 +25,7 @@ App de entrenamiento de fuerza para el móvil (PWA): rutina de 4 días tren supe
 - **Mis rutinas:** varias rutinas, crear desde cero o desde 3 plantillas (Cuerpo completo, Torso/Pierna, Empuje/Tirón/Pierna), duplicar y elegir la activa.
 - **Cambiar ejercicio** con alternativas recomendadas que trabajan lo mismo.
 - **Preguntar a Claude:** resumen de tus datos listo para pegar en Claude.
-- **Cronómetro y temporizador** sueltos en *Más*, y aviso configurable antes de acabar el descanso.
+- **Cronómetro y temporizador** sueltos en *Más*, y aviso configurable antes de acabar el descanso (pitido + barra naranja). Suena aunque el iPhone esté en silencio y baja la música un momento; *Más → Probar sonido* para comprobarlo. Con la pantalla bloqueada ninguna app web puede sonar.
 - **Copia automática en la nube** (gist secreto de GitHub): se sube en cada cambio y se baja al abrir.
 - **Copias manuales:** exportar/restaurar (.json) y exportar series a Excel (.csv).
 

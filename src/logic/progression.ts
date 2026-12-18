@@ -1,4 +1,5 @@
 import type { Exercise, ExSettings, PlanItem, Session, SetLog } from '../types';
+import { fmtLoad, isPair } from './load';
 
 export type Kind = 'first' | 'up' | 'keep' | 'down' | 'power' | 'time';
 
@@ -96,7 +97,7 @@ export function suggest(
       title: `${sets} × ${range}${side}`,
       detail: ex.bodyweight
         ? `Primera vez: haz las que puedas con tu peso. Si no llegas a ${item.min}, usa la máquina asistida y marca "asistida" en ajustes del ejercicio.`
-        : `Primera vez: busca un peso con el que hagas ${item.max} reps dejando 2-3 en reserva. Apunta el peso y la app calculará los siguientes.`,
+        : `Primera vez: busca un peso con el que hagas ${item.max} reps dejando 2-3 en reserva. Apunta el peso${isPair(ex) ? ' de UNA mancuerna (la app ya sabe que son dos)' : ''} y la app calculará los siguientes.`,
     };
   }
 
@@ -112,7 +113,7 @@ export function suggest(
     const nw = harder(w);
     return {
       kind: 'up', weight: nw, sets, target: item.min,
-      title: `Sube a ${fmtKg(nw)}`,
+      title: `Sube a ${fmtLoad(ex, nw)}`,
       detail: `Hiciste ${item.max}+ reps en todas las series. Con más peso, objetivo ${range} reps${side}.`,
     };
   }
@@ -125,13 +126,13 @@ export function suggest(
       const nw = easier(w);
       return {
         kind: 'down', weight: nw, sets, target: item.max,
-        title: `Baja a ${fmtKg(nw)}`,
+        title: `Baja a ${fmtLoad(ex, nw)}`,
         detail: `Dos sesiones seguidas sin llegar a ${item.min} reps. Bajar un poco ahora te hará progresar más rápido. Revisa también sueño y descanso.`,
       };
     }
     return {
       kind: 'keep', weight: w, sets, target: item.min,
-      title: `Mantén ${fmtKg(w)}`,
+      title: `Mantén ${fmtLoad(ex, w)}`,
       detail: `La última vez no llegaste a ${item.min} reps en alguna serie. Hoy intenta llegar a ${item.min} en todas.` + rampNote,
     };
   }
@@ -140,7 +141,7 @@ export function suggest(
   const target = Math.min(item.max, Math.min(...reps) + 1);
   return {
     kind: 'keep', weight: w, sets, target,
-    title: `Mantén ${fmtKg(w)} · busca ${target} reps`,
+    title: `Mantén ${fmtLoad(ex, w)} · busca ${target} reps`,
     detail: `Última vez: ${reps.join(' / ')} reps (mejor ${best}). Suma 1 rep a la serie más floja. Cuando hagas ${item.max} en todas, sube peso.` + rampNote,
   };
 }

@@ -389,3 +389,75 @@ describe('planificación con deportes', () => {
     expect(used).toBe(2);
   });
 });
+
+import { fmtLoad, fmtLoadLong, loadFactor, totalLoad } from './load';
+import { bestEver } from './records';
+import { toCSV } from '../screens/more/BackupCard';
+
+describe('mancuernas: se apunta el peso de cada una', () => {
+  const incline = EX_BY_ID['incline-db'];
+  it('los ejercicios con dos mancuernas cuentan doble; barra, máquina y una mancuerna no', () => {
+    for (const id of ['incline-db', 'db-curl', 'db-shoulder', 'lateral-raise', 'bulgarian', 'step-up', 'hammer', 'db-lunge', 'db-bench', 'db-fly', 'arnold', 'incline-curl'])
+      expect(loadFactor(EX_BY_ID[id]), id).toBe(2);
+    for (const id of ['back-squat', 'bench', 'leg-press', 'db-row', 'goblet', 'single-rdl', 'dips'])
+      expect(loadFactor(EX_BY_ID[id]), id).toBe(1);
+  });
+  it('15 kg c/u = 30 kg en total', () => {
+    expect(totalLoad(incline, 15)).toBe(30);
+    expect(fmtLoad(incline, 15)).toBe('15 kg c/u');
+    expect(fmtLoadLong(incline, 15)).toBe('15 kg c/u (30 kg en total)');
+    expect(fmtLoad(squat, 60)).toBe('60 kg');
+  });
+  it('la sugerencia habla del peso de cada mancuerna', () => {
+    const item = { exId: 'incline-db', sets: 3, min: 8, max: 12, rest: 120 };
+    expect(suggest(incline, item, []).detail).toContain('UNA mancuerna');
+    const s = suggest(incline, item, historyFor([sess('2026-12-10', 'incline-db', [set(16, 12), set(16, 12), set(16, 12)])], 'incline-db'));
+    expect(s.weight).toBe(18); // sube 2 kg por mancuerna
+    expect(s.title).toBe('Sube a 18 kg c/u');
+  });
+  it('resumen: los kilos movidos cuentan las dos mancuernas', () => {
+    const d = { ...structuredClone(DEFAULT_DATA), days: DEFAULT_DAYS };
+    const s: Session = { id: 'y', dayId: 'SA', date: '2026-12-18', startedAt: 0, entries: [{ exId: 'incline-db', sets: [set(15, 10)] }] };
+    expect(buildSummary(d, s, 60000).volume).toBe(300); // 15 × 2 × 10
+  });
+  it('récords y 1RM con el total', () => {
+    const prev = [sess('2026-12-10', 'incline-db', [set(14, 10)])];
+    const now = sess('2026-12-17', 'incline-db', [set(16, 8)]);
+    expect(recordsIn(now, prev, (id) => EX_BY_ID[id], () => false)[0].text).toBe('Press inclinado con mancuernas: 16 kg c/u × 8 (antes 14 kg c/u)');
+    expect(bestEver(prev, 'incline-db', 2)!.e1rm).toBeCloseTo(28 * (1 + 10 / 30));
+  });
+  it('informe para Claude y Excel indican el peso por mancuerna y el total', () => {
+    const d = { ...structuredClone(DEFAULT_DATA), days: DEFAULT_DAYS, sessions: [
+      sess('2026-12-10', 'incline-db', [set(14, 10)]), sess('2026-12-17', 'incline-db', [set(16, 8)]),
+    ] };
+    const r = buildReport(d, null, '');
+    expect(r).toContain('Press inclinado con mancuernas (2 mancuernas, kg c/u)');
+    expect(r).toContain('1RM estimado 37,3 → 40,5 kg'); // 28 kg y 32 kg en total
+    const csv = toCSV(d);
+    expect(csv).toContain('"carga_total_kg"');
+    expect(csv).toContain('"16";"2 (peso de cada una)";"32";"8"');
+  });
+});
+
+import { restCue } from '../timer';
+
+describe('avisos del descanso', () => {
+  const run = (total: number, warn: number, step: number) => {
+    const st = { warned: false, lastTick: -1 };
+    const out: [number, string][] = [];
+    for (let left = total; left > -step; left -= step) restCue(Math.round(left * 100) / 100, total, warn, st).forEach((c) => out.push([left, c]));
+    return out;
+  };
+  it('avisa una vez a los 20 s, pita 3, 2, 1 y al terminar', () => {
+    const cues = run(90, 20, 0.25).map((x) => x[1]);
+    expect(cues).toEqual(['warn', 'tick', 'tick', 'tick', 'end']);
+    expect(run(90, 20, 0.25)[0][0]).toBe(20);
+  });
+  it('avisa aunque el reloj vaya con mucho retraso (saltos de 3 s)', () => {
+    expect(run(90, 20, 3).map((x) => x[1])).toContain('warn');
+  });
+  it('sin aviso si el descanso es más corto que el aviso o el aviso está apagado', () => {
+    expect(run(15, 20, 0.25).map((x) => x[1])).toEqual(['tick', 'tick', 'tick', 'end']);
+    expect(run(90, 0, 0.25).map((x) => x[1])).not.toContain('warn');
+  });
+});

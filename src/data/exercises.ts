@@ -47,7 +47,7 @@ const BASE: Exercise[] = [
     video: 'peso muerto rumano técnica',
   },
   {
-    id: 'bulgarian', name: 'Sentadilla búlgara', img: 'Split_Squat_with_Dumbbells', mode: 'reps', perSide: true, increment: 2,
+    id: 'bulgarian', pair: true, name: 'Sentadilla búlgara', img: 'Split_Squat_with_Dumbbells', mode: 'reps', perSide: true, increment: 2,
     equipment: 'Banco + mancuernas', muscles: ['Cuádriceps', 'Glúteos', 'Estabilidad de cadera'],
     why: 'Pierna a pierna: equilibrio y fuerza para cambios de dirección y subidas.',
     steps: [
@@ -156,7 +156,7 @@ const BASE: Exercise[] = [
     video: 'remo sentado en polea técnica',
   },
   {
-    id: 'db-shoulder', name: 'Press militar con mancuernas', img: 'Dumbbell_Shoulder_Press', mode: 'reps', increment: 2,
+    id: 'db-shoulder', pair: true, name: 'Press militar con mancuernas', img: 'Dumbbell_Shoulder_Press', mode: 'reps', increment: 2,
     equipment: 'Banco con respaldo vertical + mancuernas', muscles: ['Hombros', 'Tríceps'],
     why: 'Hombros fuertes para el saque y el remate.',
     steps: [
@@ -196,7 +196,7 @@ const BASE: Exercise[] = [
     video: 'face pull polea técnica',
   },
   {
-    id: 'db-curl', name: 'Curl de bíceps con mancuernas', img: 'Dumbbell_Bicep_Curl', mode: 'reps', increment: 2,
+    id: 'db-curl', pair: true, name: 'Curl de bíceps con mancuernas', img: 'Dumbbell_Bicep_Curl', mode: 'reps', increment: 2,
     equipment: 'Mancuernas', muscles: ['Bíceps'],
     steps: [
       'De pie, una mancuerna en cada mano, brazos estirados y palmas al frente.',
@@ -247,7 +247,7 @@ const BASE: Exercise[] = [
     video: 'prensa de piernas técnica correcta',
   },
   {
-    id: 'step-up', name: 'Step-up con mancuernas', img: 'Dumbbell_Step_Ups', mode: 'reps', perSide: true, increment: 2,
+    id: 'step-up', pair: true, name: 'Step-up con mancuernas', img: 'Dumbbell_Step_Ups', mode: 'reps', perSide: true, increment: 2,
     equipment: 'Cajón o banco a la altura de la rodilla + mancuernas', muscles: ['Cuádriceps', 'Glúteos'],
     why: 'Es literalmente subir al monte, pero con carga.',
     steps: [
@@ -325,7 +325,7 @@ const BASE: Exercise[] = [
     video: 'dominadas técnica correcta principiante',
   },
   {
-    id: 'incline-db', name: 'Press inclinado con mancuernas', img: 'Incline_Dumbbell_Press', mode: 'reps', increment: 2,
+    id: 'incline-db', pair: true, name: 'Press inclinado con mancuernas', img: 'Incline_Dumbbell_Press', mode: 'reps', increment: 2,
     equipment: 'Banco inclinado (30-45º) + mancuernas', muscles: ['Pectoral superior', 'Hombro anterior', 'Tríceps'],
     steps: [
       'Banco a 30-45º. Siéntate con las mancuernas sobre los muslos.',
@@ -349,7 +349,7 @@ const BASE: Exercise[] = [
     video: 'remo con mancuerna a una mano técnica',
   },
   {
-    id: 'lateral-raise', name: 'Elevaciones laterales', img: 'Side_Lateral_Raise', mode: 'reps', increment: 1,
+    id: 'lateral-raise', pair: true, name: 'Elevaciones laterales', img: 'Side_Lateral_Raise', mode: 'reps', increment: 1,
     equipment: 'Mancuernas ligeras', muscles: ['Deltoides lateral'],
     steps: [
       'De pie, mancuernas a los lados, codos un pelín flexionados.',
@@ -409,7 +409,7 @@ const BASE: Exercise[] = [
     steps: ['Ajusta el asiento para que los agarres queden a la altura del pecho.', 'Empuja hasta estirar los brazos.', 'Vuelve controlado.'], errors: ['Despegar la espalda.'], video: 'press pecho máquina técnica' },
   { id: 'skull', name: 'Press francés', img: 'Lying_Triceps_Press', mode: 'reps', increment: 2.5, equipment: 'Barra Z + banco', muscles: ['Tríceps'],
     steps: ['Tumbado, barra sobre el pecho con brazos estirados.', 'Baja la barra hacia la frente doblando solo los codos.', 'Estira de nuevo.'], errors: ['Abrir los codos.'], video: 'press francés barra z técnica' },
-  { id: 'hammer', name: 'Curl martillo', img: 'Hammer_Curls', mode: 'reps', increment: 2, equipment: 'Mancuernas', muscles: ['Bíceps', 'Braquial', 'Antebrazo'],
+  { id: 'hammer', pair: true, name: 'Curl martillo', img: 'Hammer_Curls', mode: 'reps', increment: 2, equipment: 'Mancuernas', muscles: ['Bíceps', 'Braquial', 'Antebrazo'],
     steps: ['Mancuernas con palmas mirándose.', 'Sube doblando el codo sin moverlo.', 'Baja despacio.'], errors: ['Balancearte.'], video: 'curl martillo técnica' },
   { id: 'seated-leg-curl', name: 'Curl femoral sentado', img: 'Seated_Leg_Curl', mode: 'reps', increment: 5, equipment: 'Máquina de curl femoral sentado', muscles: ['Isquiotibiales'],
     steps: ['Rodillas alineadas con el eje y rodillo sobre los tobillos.', 'Lleva los talones hacia abajo y atrás.', 'Vuelve despacio.'], errors: ['Ir con impulso.'], video: 'curl femoral sentado técnica' },
@@ -419,7 +419,7 @@ const BASE: Exercise[] = [
     steps: ['Espalda apoyada, hombros bajo las almohadillas.', 'Baja hasta 90º o algo más.', 'Empuja con todo el pie.'], errors: ['Talones levantados.'], video: 'sentadilla hack técnica' },
   { id: 'goblet', name: 'Sentadilla goblet', img: 'Goblet_Squat', mode: 'reps', increment: 2, equipment: 'Mancuerna o kettlebell', muscles: ['Cuádriceps', 'Glúteos'],
     steps: ['Sujeta la mancuerna pegada al pecho.', 'Baja entre las piernas con el pecho alto.', 'Sube empujando el suelo.'], errors: ['Redondear la espalda.'], video: 'sentadilla goblet técnica' },
-  { id: 'db-lunge', name: 'Zancadas con mancuernas', img: 'Dumbbell_Lunges', mode: 'reps', perSide: true, increment: 2, equipment: 'Mancuernas', muscles: ['Cuádriceps', 'Glúteos'],
+  { id: 'db-lunge', pair: true, name: 'Zancadas con mancuernas', img: 'Dumbbell_Lunges', mode: 'reps', perSide: true, increment: 2, equipment: 'Mancuernas', muscles: ['Cuádriceps', 'Glúteos'],
     steps: ['Da un paso largo al frente.', 'Baja hasta que la rodilla de atrás casi toque el suelo.', 'Vuelve empujando con la pierna de delante.'], errors: ['Paso demasiado corto.'], video: 'zancadas mancuernas técnica' },
   { id: 'machine-row', name: 'Remo en máquina', img: 'Leverage_High_Row', mode: 'reps', increment: 5, equipment: 'Máquina de remo', muscles: ['Dorsal', 'Romboides'],
     steps: ['Pecho apoyado en el respaldo.', 'Tira de los agarres llevando los codos atrás.', 'Vuelve controlado.'], errors: ['Despegar el pecho.'], video: 'remo máquina técnica' },

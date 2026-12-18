@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { getState, replaceAll } from '../../store';
 import { EX_BY_ID } from '../../data/exercises';
 import { today } from '../../logic/dates';
+import { isPair, totalLoad } from '../../logic/load';
 import { Icon } from '../../components/ui';
 import type { AppData } from '../../types';
 
@@ -15,11 +16,16 @@ function download(blob: Blob, name: string) {
 }
 
 export function toCSV(d: AppData): string {
-  const rows = [['fecha', 'dia', 'ejercicio', 'serie', 'peso_kg', 'reps_o_segundos', 'nota']];
+  const rows = [['fecha', 'dia', 'ejercicio', 'serie', 'peso_kg', 'mancuernas', 'carga_total_kg', 'reps_o_segundos', 'nota']];
+  const kg = (x: number) => String(x).replace('.', ',');
   for (const s of d.sessions) {
     const day = s.dayName ?? d.days.find((x) => x.id === s.dayId)?.name ?? s.dayId;
-    for (const e of s.entries) e.sets.filter((x) => x.done).forEach((x, j) =>
-      rows.push([s.date, day, EX_BY_ID[e.exId]?.name ?? e.exId, String(j + 1), x.weight == null ? '' : String(x.weight).replace('.', ','), String(x.reps ?? ''), e.note ?? '']));
+    for (const e of s.entries) {
+      const ex = EX_BY_ID[e.exId];
+      e.sets.filter((x) => x.done).forEach((x, j) =>
+        rows.push([s.date, day, ex?.name ?? e.exId, String(j + 1), x.weight == null ? '' : kg(x.weight), isPair(ex) ? '2 (peso de cada una)' : '',
+          x.weight == null ? '' : kg(totalLoad(ex, x.weight)), String(x.reps ?? ''), e.note ?? '']));
+    }
   }
   return '﻿' + rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(';')).join('\n');
 }

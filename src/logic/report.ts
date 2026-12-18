@@ -5,6 +5,7 @@ import { addDays, fmtShort, today, weekStart } from './dates';
 import { weightTrend, proteinPlan } from './body';
 import { stalledExercises } from './deload';
 import { recordsIn } from './records';
+import { isPair, totalLoad } from './load';
 
 const n = (x: number) => String(Math.round(x * 10) / 10).replace('.', ',');
 const GOAL = { recomp: 'recomposición (ganar músculo y perder algo de grasa)', cut: 'perder grasa', bulk: 'ganar músculo' };
@@ -55,6 +56,7 @@ export function buildReport(d: AppData, weeks: number | null, question: string):
   const stalled = new Set(stalledExercises(d.sessions, exIds));
   if (exIds.length) {
     L.push('## Evolución por ejercicio (peso kg × reps de cada serie)');
+    if (exIds.some((id) => isPair(EX_BY_ID[id]))) L.push('En los ejercicios marcados «2 mancuernas», el peso es el de CADA mancuerna (la carga total es el doble); el 1RM estimado está calculado con la carga total.');
     for (const id of exIds) {
       const ex = EX_BY_ID[id];
       if (!ex) continue;
@@ -62,10 +64,10 @@ export function buildReport(d: AppData, weeks: number | null, question: string):
       if (!h.length) continue;
       const fmtSets = (sets: typeof h[0]['sets']) =>
         sets.map((s) => (ex.mode === 'reps' ? `${n(s.weight ?? 0)}×${s.reps}` : `${s.reps}${ex.mode === 'time' ? 's' : ''}`)).join(', ');
-      let line = `- ${ex.name}: ${h.length} sesiones`;
+      let line = `- ${ex.name}${isPair(ex) ? ' (2 mancuernas, kg c/u)' : ''}: ${h.length} sesiones`;
       if (ex.mode === 'reps' && h.length > 1) {
-        const a = Math.max(...h[0].sets.map((s) => e1rm(s.weight ?? 0, s.reps ?? 0)));
-        const b = Math.max(...h[h.length - 1].sets.map((s) => e1rm(s.weight ?? 0, s.reps ?? 0)));
+        const a = Math.max(...h[0].sets.map((s) => e1rm(totalLoad(ex, s.weight), s.reps ?? 0)));
+        const b = Math.max(...h[h.length - 1].sets.map((s) => e1rm(totalLoad(ex, s.weight), s.reps ?? 0)));
         const f = bestOf(h[0].sets), l = bestOf(h[h.length - 1].sets);
         line += ` · de ${n(f.weight)}×${f.reps} a ${n(l.weight)}×${l.reps} · 1RM estimado ${n(a)} → ${n(b)} kg (${b >= a ? '+' : ''}${n(((b - a) / (a || 1)) * 100)} %)`;
       }

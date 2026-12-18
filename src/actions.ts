@@ -1,6 +1,7 @@
 import { getState, setState, uid } from './store';
 import { EX_BY_ID } from './data/exercises';
-import { historyFor, roundTo, suggest, fmtKg, type Suggestion } from './logic/progression';
+import { historyFor, roundTo, suggest, type Suggestion } from './logic/progression';
+import { fmtLoad } from './logic/load';
 import { deloadEnd, isDeloading } from './logic/deload';
 import { planItemFor } from './logic/session';
 import { pendingDays } from './logic/planner';
@@ -35,7 +36,7 @@ export function suggestionFor(d: AppData, item: PlanItem, excludeSessionId?: str
   const w = cfg.assisted ? roundTo(last * 1.1, inc || 1) : roundTo(last * 0.9, inc || 1);
   return {
     ...base, kind: 'keep', sets, weight: w, target: item.min,
-    title: `Descarga · ${sets} × ${item.min} con ${fmtKg(w)}`,
+    title: `Descarga · ${sets} × ${item.min} con ${fmtLoad(ex, w)}`,
     detail: 'Semana de descarga: ~10 % menos de peso, la mitad de series y dejando 3-4 reps en reserva. La semana que viene vuelves más fuerte.',
   };
 }

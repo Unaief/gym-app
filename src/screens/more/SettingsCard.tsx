@@ -4,6 +4,7 @@ import { startDeload, stopDeload } from '../../actions';
 import { fmtShort } from '../../logic/dates';
 import { Toggle } from '../../components/Toggle';
 import type { Settings } from '../../types';
+import { unlockAudio, warnBeep } from '../../sound';
 
 export function SettingsCard() {
   const d = useData();
@@ -19,6 +20,15 @@ export function SettingsCard() {
           {[0, 5, 10, 15, 20].map((n) => <button key={n} className={S.restWarn === n ? 'on' : ''} onClick={() => set({ restWarn: n })}>{n ? `${n}s` : 'No'}</button>)}
         </div>
       </div>
+      <div className="row between">
+        <span className="small muted">¿No oyes los avisos?</span>
+        <button className="btn sm" onClick={() => { unlockAudio(); set({ sound: true }); setTimeout(warnBeep, 50); }}>🔊 Probar sonido</button>
+      </div>
+      <p className="tiny muted">
+        Suena aunque el iPhone esté en silencio y baja un momento la música. Si no lo oyes: sube el volumen con los botones laterales
+        mientras pruebas (es el volumen de multimedia, no el del timbre) y abre la app desde el icono. Con la pantalla bloqueada el iPhone
+        no deja sonar a ninguna app web; por eso la app mantiene la pantalla encendida mientras entrenas y la barra del descanso se pone naranja al avisar.
+      </p>
       <div className="row between">
         <span>Semana de descarga</span>
         {isDeloading(d)

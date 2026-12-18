@@ -1,6 +1,7 @@
 import type { Exercise, PlanItem } from '../types';
 import { platesFor, fmtPlates } from './plates';
 import { roundTo } from './progression';
+import { fmtLoad } from './load';
 
 export interface WarmupSet {
   weight: number;
@@ -45,7 +46,7 @@ export function warmupSets(ex: Exercise, work: number, barKg: number, plates: nu
     .sort((a, b) => a.weight - b.weight)
     .map((x) => ({
       ...x,
-      label: ex.barbell && x.weight === barKg ? 'Barra sola' : `${String(x.weight).replace('.', ',')} kg`,
+      label: ex.barbell && x.weight === barKg ? 'Barra sola' : fmtLoad(ex, x.weight),
       plates: ex.barbell && x.weight > barKg ? fmtPlates(platesFor(x.weight, barKg, plates)) : undefined,
     }));
 }

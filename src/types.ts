@@ -13,6 +13,7 @@ export interface Exercise {
   increment: number; // kg que se suben de una vez
   bodyweight?: boolean; // el peso apuntado es lastre (o asistencia)
   barbell?: boolean; // se carga con discos en barra olímpica
+  pair?: boolean; // dos mancuernas: se apunta el peso de cada una y la carga real es el doble
   steps: string[];
   errors: string[];
   video: string; // búsqueda de YouTube

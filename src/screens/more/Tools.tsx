@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon, NumInput } from '../../components/ui';
 import { useNow } from '../../timer';
-import { beep, keepAwake, unlockAudio } from '../../sound';
+import { beep, keepAwake, unlockAudio, warnBeep } from '../../sound';
 import { platesFor, fmtPlates } from '../../logic/plates';
 import { setState, useData } from '../../store';
 import { pad } from '../../logic/dates';
@@ -68,7 +68,7 @@ export function Countdown() {
   useEffect(() => {
     if (!end) return;
     const warn = d.settings.restWarn;
-    if (warn > 3 && left <= warn && !warned.current && total > warn) { warned.current = true; beep(660, 140, 2); }
+    if (warn > 3 && left <= warn && !warned.current && total > warn) { warned.current = true; warnBeep(); }
     const s = Math.ceil(left);
     if (s >= 1 && s <= 3 && s !== tick.current) { tick.current = s; beep(760, 90, 1); }
     if (left <= 0) { beep(990, 250, 4); setEnd(null); setPausedLeft(null); keepAwake(false); }
@@ -106,7 +106,7 @@ export function Countdown() {
         )}
       </div>
       <p className="tiny muted center" style={{ marginTop: 8 }}>
-        Pita {d.settings.restWarn > 3 ? `${d.settings.restWarn} s antes, ` : ''}en los 3 últimos segundos y al terminar. Deja la app abierta: el iPhone no deja sonar con la pantalla bloqueada.
+        Pita {d.settings.restWarn > 3 ? `${d.settings.restWarn} s antes, ` : ''}en los 3 últimos segundos y al terminar. Deja la app abierta y la pantalla encendida: con la pantalla bloqueada el iPhone no deja sonar a ninguna app web.
       </p>
     </div>
   );

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { setState, useData } from '../store';
 import { EX_BY_ID } from '../data/exercises';
+import { fmtLoad } from '../logic/load';
 import { isRamp, nextDayId, startDeload, startSession, suggestionFor } from '../actions';
 import { deloadAdvice, isDeloading } from '../logic/deload';
 import { CloudPill } from '../components/Cloud';
@@ -170,7 +171,7 @@ export function Today({ onOpenWorkout, onOpenCloud, onOpenRoutines }: { onOpenWo
                       <div className="ex-name">{ex.name}</div>
                       <div className="small muted">
                         {sg.sets} × {it.min === it.max ? it.min : `${it.min}-${it.max}`}{ex.mode === 'time' ? ' s' : ''}{ex.perSide ? ' por lado' : ''}
-                        {sg.weight != null ? ` · ${String(sg.weight).replace('.', ',')} kg` : ''}
+                        {sg.weight != null ? ` · ${fmtLoad(ex, sg.weight)}` : ''}
                       </div>
                     </div>
                     {sg.kind === 'up' && <span className="pill good">↑</span>}

@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { beep } from './sound';
+import { beep, warnBeep } from './sound';
 import { getState } from './store';
 
 export interface Rest {
@@ -53,30 +53,52 @@ export function useRest() {
 let warned = false;
 let lastTick = -1;
 
+export type Cue = 'warn' | 'tick' | 'end';
+
+/**
+ * Qué debe sonar en este instante del descanso (lógica pura, probada).
+ * El aviso salta en cuanto quedan ≤ `warn` s, aunque el reloj vaya con retraso,
+ * y solo si el descanso es más largo que el aviso.
+ */
+export function restCue(left: number, total: number, warn: number, st: { warned: boolean; lastTick: number }): Cue[] {
+  const out: Cue[] = [];
+  if (left <= 0) return ['end'];
+  if (warn > 3 && total > warn && left <= warn && left > 3 && !st.warned) {
+    st.warned = true;
+    out.push('warn');
+  }
+  const sec = Math.ceil(left);
+  if (sec >= 1 && sec <= 3 && sec !== st.lastTick) {
+    st.lastTick = sec;
+    out.push('tick');
+  }
+  return out;
+}
+
 /** Reloj global: avisa X s antes (ajustable), pita los 3 últimos segundos y al terminar */
 export function useRestTicker() {
   const r = useRest();
   const [, force] = useState(0);
   useEffect(() => {
     if (!r) return;
-    const id = setInterval(() => {
+    const run = () => {
       const left = (r.endsAt - Date.now()) / 1000;
+      // si se añade tiempo (+15) y vuelve a quedar más que el aviso, que avise otra vez
       const warn = getState().settings.restWarn;
-      if (warn > 3 && left <= warn && left > warn - 1.5 && !warned) {
-        warned = true;
-        beep(660, 140, 2);
-      }
-      const sec = Math.ceil(left);
-      if (sec >= 1 && sec <= 3 && sec !== lastTick) {
-        lastTick = sec;
-        beep(760, 90, 1);
-      }
-      if (left <= 0) {
-        beep(990, 220, 3);
-        stopRest();
+      if (warned && left > warn + 1) warned = false;
+      const st = { warned, lastTick };
+      const cues = restCue(left, r.total, warn, st);
+      warned = st.warned;
+      lastTick = st.lastTick;
+      for (const c of cues) {
+        if (c === 'warn') warnBeep();
+        if (c === 'tick') beep(760, 120, 1);
+        if (c === 'end') { beep(990, 300, 3); stopRest(); }
       }
       force((x) => x + 1);
-    }, 250);
+    };
+    run();
+    const id = setInterval(run, 250);
     return () => clearInterval(id);
   }, [r]);
   return r;

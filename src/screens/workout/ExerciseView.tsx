@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useData } from '../../store';
 import { EX_BY_ID } from '../../data/exercises';
 import { addSet, removeSet, setEntryNote, suggestionFor, updateSet } from '../../actions';
-import { historyFor, fmtKg } from '../../logic/progression';
+import { historyFor } from '../../logic/progression';
+import { fmtLoad, isPair, totalLoad } from '../../logic/load';
 import { relDay } from '../../logic/dates';
 import { platesFor, fmtPlates } from '../../logic/plates';
 import { bestEver } from '../../logic/records';
@@ -44,11 +45,12 @@ export function ExerciseView({ i, onPrev, onNext, onBack }: { i: number; onPrev:
     : ex.mode === 'time' ? `${best.reps} s`
     : ex.bodyweight && !best.weight ? `${best.reps} reps`
     : cfg.assisted ? null
-    : `${fmtKg(best.weight)} × ${best.repsAtWeight}`;
+    : `${fmtLoad(ex, best.weight)} × ${best.repsAtWeight}`;
   const workW = entry.sets.find((x) => !x.done)?.weight ?? entry.sets[0]?.weight ?? sg.weight;
   const plateInfo = ex.barbell && workW && workW >= d.settings.barKg ? fmtPlates(platesFor(workW, d.settings.barKg, d.settings.plates)) : null;
 
-  const weightLabel = ex.bodyweight ? (cfg.assisted ? 'Asist. kg' : 'Lastre kg') : 'Peso kg';
+  const pair = isPair(ex);
+  const weightLabel = ex.bodyweight ? (cfg.assisted ? 'Asist. kg' : 'Lastre kg') : pair ? 'Kg c/u' : 'Peso kg';
   const repLabel = ex.mode === 'time' ? 'Segundos' : 'Reps';
   const cols = !showWeight ? { gridTemplateColumns: '30px 1fr 52px' } : undefined;
 
@@ -83,7 +85,7 @@ export function ExerciseView({ i, onPrev, onNext, onBack }: { i: number; onPrev:
         <p className="small" style={{ marginTop: 4, color: 'var(--muted)' }}>{sg.detail}</p>
         {last && (
           <p className="small" style={{ marginTop: 6 }}>
-            <b>Última vez</b> ({relDay(last.date)}): {showWeight ? `${fmtKg(last.sets[0].weight)} · ` : ''}{last.sets.map((x) => x.reps).join(' / ')} {ex.mode === 'time' ? 's' : 'reps'}
+            <b>Última vez</b> ({relDay(last.date)}): {showWeight ? `${fmtLoad(ex, last.sets[0].weight)} · ` : ''}{last.sets.map((x) => x.reps).join(' / ')} {ex.mode === 'time' ? 's' : 'reps'}
           </p>
         )}
         {cfg.note && <p className="small" style={{ marginTop: 4 }}>⚙️ {cfg.note}</p>}
@@ -123,6 +125,11 @@ export function ExerciseView({ i, onPrev, onNext, onBack }: { i: number; onPrev:
             </div>
           ))}
         </div>
+        {showWeight && pair && (
+          <p className="small" style={{ marginTop: 8 }} data-testid="pair-hint">
+            🏋️ Apunta el peso de <b>una</b> mancuerna.{workW ? <> Mueves <b>{String(totalLoad(ex, workW)).replace('.', ',')} kg</b> en total ({String(workW).replace('.', ',')} + {String(workW).replace('.', ',')}).</> : ' La app ya cuenta las dos.'}
+          </p>
+        )}
         <div className="row" style={{ marginTop: 10, flexWrap: 'wrap' }}>
           <button className="btn sm" onClick={() => addSet(i)}><Icon name="plus" size={16} /> Serie</button>
           <button className="btn sm" onClick={() => removeSet(i)} disabled={entry.sets.length <= 1}><Icon name="minus" size={16} /> Serie</button>
@@ -143,7 +150,7 @@ export function ExerciseView({ i, onPrev, onNext, onBack }: { i: number; onPrev:
               </div>
             ))}
           </div>
-          {showWeight && <div className="tiny muted" style={{ marginTop: 6 }}>Formato: kg × repeticiones de cada serie.</div>}
+          {showWeight && <div className="tiny muted" style={{ marginTop: 6 }}>Formato: {pair ? 'kg de cada mancuerna' : 'kg'} × repeticiones de cada serie.</div>}
         </details>
       )}
 

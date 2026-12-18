@@ -1,5 +1,6 @@
 import type { Exercise, Session } from '../types';
 import { e1rm, historyFor } from './progression';
+import { fmtLoad, loadFactor } from './load';
 
 export interface Record {
   exId: string;
@@ -13,7 +14,8 @@ export interface Best {
   reps: number; // máximo de reps/segundos (ejercicios sin peso)
 }
 
-export function bestEver(sessions: Session[], exId: string): Best | null {
+/** Mejores marcas de un ejercicio. `weight` es el peso apuntado (c/u en mancuernas); `e1rm`, sobre la carga total. */
+export function bestEver(sessions: Session[], exId: string, factor = 1): Best | null {
   const h = historyFor(sessions, exId);
   if (!h.length) return null;
   const b: Best = { weight: 0, repsAtWeight: 0, e1rm: 0, reps: 0 };
@@ -21,13 +23,12 @@ export function bestEver(sessions: Session[], exId: string): Best | null {
     const w = s.weight ?? 0, r = s.reps ?? 0;
     if (w > b.weight) { b.weight = w; b.repsAtWeight = r; }
     else if (w === b.weight && r > b.repsAtWeight) b.repsAtWeight = r;
-    b.e1rm = Math.max(b.e1rm, e1rm(w, r));
+    b.e1rm = Math.max(b.e1rm, e1rm(w * factor, r));
     b.reps = Math.max(b.reps, r);
   }
   return b;
 }
 
-const kg = (x: number) => `${String(x).replace('.', ',')} kg`;
 
 /** Récords conseguidos en `session` respecto a todas las sesiones anteriores */
 export function recordsIn(session: Session, previous: Session[], exById: (id: string) => Exercise | undefined, assisted: (id: string) => boolean): Record[] {
@@ -37,7 +38,8 @@ export function recordsIn(session: Session, previous: Session[], exById: (id: st
     if (!ex || ex.mode === 'power') continue;
     const done = entry.sets.filter((s) => s.done && (s.reps ?? 0) > 0);
     if (!done.length) continue;
-    const prev = bestEver(previous, entry.exId);
+    const prev = bestEver(previous, entry.exId, loadFactor(ex));
+    const kg = (x: number) => fmtLoad(ex, x);
     if (!prev) continue; // la primera vez no cuenta como récord
     if (ex.mode === 'time' || (ex.bodyweight && !done.some((s) => (s.weight ?? 0) > 0))) {
       const r = Math.max(...done.map((s) => s.reps ?? 0));
