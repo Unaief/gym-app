@@ -402,6 +402,9 @@ describe('mancuernas: se apunta el peso de cada una', () => {
     for (const id of ['back-squat', 'bench', 'leg-press', 'db-row', 'goblet', 'single-rdl', 'dips'])
       expect(loadFactor(EX_BY_ID[id]), id).toBe(1);
   });
+  it('las mancuernas suben de 2,5 en 2,5', () => {
+    for (const id of ['incline-db', 'db-curl', 'lateral-raise', 'bulgarian', 'db-row', 'goblet']) expect(EX_BY_ID[id].increment, id).toBe(2.5);
+  });
   it('15 kg c/u = 30 kg en total', () => {
     expect(totalLoad(incline, 15)).toBe(30);
     expect(fmtLoad(incline, 15)).toBe('15 kg c/u');
@@ -411,9 +414,9 @@ describe('mancuernas: se apunta el peso de cada una', () => {
   it('la sugerencia habla del peso de cada mancuerna', () => {
     const item = { exId: 'incline-db', sets: 3, min: 8, max: 12, rest: 120 };
     expect(suggest(incline, item, []).detail).toContain('UNA mancuerna');
-    const s = suggest(incline, item, historyFor([sess('2026-12-10', 'incline-db', [set(16, 12), set(16, 12), set(16, 12)])], 'incline-db'));
-    expect(s.weight).toBe(18); // sube 2 kg por mancuerna
-    expect(s.title).toBe('Sube a 18 kg c/u');
+    const s = suggest(incline, item, historyFor([sess('2026-12-10', 'incline-db', [set(15, 12), set(15, 12), set(15, 12)])], 'incline-db'));
+    expect(s.weight).toBe(17.5); // sube 2,5 kg por mancuerna
+    expect(s.title).toBe('Sube a 17,5 kg c/u');
   });
   it('resumen: los kilos movidos cuentan las dos mancuernas', () => {
     const d = { ...structuredClone(DEFAULT_DATA), days: DEFAULT_DAYS };
